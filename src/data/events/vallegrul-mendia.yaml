@@ -8,7 +8,7 @@ time: '7:30'
 elevationGain: 1224 m
 desnivel: 439 m
 distance: 16 km
-image: '@/assets/images/events/vallegrul-mendia/image.jpeg'
+image: '@/assets/images/events/vallegrul-mendia/image.webp'
 prices:
   - labelEu: 'Bazkideak '
     labelEs: Bazkideak
