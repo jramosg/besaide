@@ -3,6 +3,17 @@ date: 2026-11-15
 type: mountain
 mountain: Vallegrul, 1224 m
 location: Valderejo parke naturala, Araba
-image: '@/assets/images/events/vallegrul-mendia/image.PNG'
-prices: []
+meetingPoint: Forum atzealdeko autobus geltokian
+time: '7:30'
+elevationGain: 1224 m
+desnivel: 439 m
+distance: 16 km
+image: '@/assets/images/events/vallegrul-mendia/image.jpeg'
+prices:
+  - labelEu: 'Bazkideak '
+    labelEs: Bazkideak
+    price: 15
+  - labelEu: Ez bazkideak
+    labelEs: Ez bazkideak
+    price: 18
 routes: []
