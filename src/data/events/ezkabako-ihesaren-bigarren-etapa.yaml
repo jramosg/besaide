@@ -7,7 +7,7 @@ time: '7:30 '
 elevationGain: 850 m
 desnivel: + 575
 distance: 15,7 km
-image: '@/assets/images/events/ezkabako-ihesaren-bigarren-etapa/image.jpeg'
+image: '@/assets/images/events/ezkabako-ihesaren-bigarren-etapa/image.webp'
 summaryEu: 1938 Ezkabako ihesa - bigarren etapa (GR225)
 prices:
   - labelEu: Bazkideak
