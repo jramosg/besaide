@@ -1,7 +1,19 @@
-title: Ezkabako ihesaren bigarren etapa
+title: 'Ezkabako ihesa '
 date: 2026-12-13
 type: mountain
-mountain: Ezkaba (GR225)
-location: Nafarroa
-prices: []
+mountain: Olabe-Zubiri
+meetingPoint: Forum atzeko autobus geltokian
+time: '7:30 '
+elevationGain: 850 m
+desnivel: + 575
+distance: 15,7 km
+image: '@/assets/images/events/ezkabako-ihesaren-bigarren-etapa/image.jpeg'
+summaryEu: 1938 Ezkabako ihesa - bigarren etapa (GR225)
+prices:
+  - labelEu: Bazkideak
+    labelEs: Bazkideak
+    price: 40
+  - labelEu: Ez bazkideak
+    labelEs: Ez bazkideak
+    price: 43
 routes: []
