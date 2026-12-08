@@ -13,10 +13,7 @@ const items = Array.isArray(desc) ? desc : [desc];
 const isList = items.length > 1;
 ---
 
-<div
-	class:list={['home-agenda-meta', isList && 'home-agenda-meta--list']}
-	style={`view-transition-name: meta-${metaId}`}
->
+<div class="home-agenda-meta" style={`view-transition-name: meta-${metaId}`}>
 	<div class="icon-container" style={`view-transition-name: icon-${metaId}`}>
 		<slot name="icon" />
 	</div>
@@ -45,40 +42,24 @@ const isList = items.length > 1;
 		grid-template-columns: auto 1fr;
 		grid-template-rows: auto auto;
 		column-gap: var(--s2);
-		row-gap: 0.2rem;
 		align-items: flex-start;
 		align-content: start;
-		max-width: 100%;
 	}
 
 	.icon-container {
 		grid-row: span 2 / span 2;
 		display: flex;
-		color: var(--theme-primary-900);
 	}
 
-	:global([data-theme='dark']) .icon-container {
-		color: var(--theme-primary-300);
-	}
-
-	:global(.event-card) .icon-container {
-		color: inherit;
+	h4,
+	p {
+		margin-bottom: 0;
 	}
 
 	h4 {
-		margin-bottom: 0;
 		align-content: end;
-		color: var(--theme-text-secondary);
-		letter-spacing: 0.04em;
-		font-weight: var(--font-weight-medium);
-		line-height: 1.2;
 	}
-
-	:global(.event-card) h4 {
-		color: rgba(255, 255, 255, 0.8);
-	}
-
-	.meta-desc {
+	p {
 		font-weight: var(--font-weight-medium);
 	}
 
