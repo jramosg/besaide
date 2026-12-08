@@ -37,7 +37,9 @@ export const events = collection({
 		}),
 		mountain: fields.text({
 			label: 'Mendia / Montaña',
-			description: 'Mendi edo gailurraren izena'
+			description:
+				'Mendi edo gailurraren izena. Mendi bat baino gehiago badago, lerro bakoitzean bat idatzi (Enter sakatuta) / Nombre del monte o cima. Si hay más de uno, escribe uno por línea (pulsando Enter)',
+			multiline: true
 		}),
 		location: fields.text({
 			label: 'Tokia / Lugar',

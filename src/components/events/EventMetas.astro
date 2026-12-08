@@ -1,5 +1,5 @@
 ---
-import { slugify } from '@/utils/string';
+import { parseMultilineList, slugify } from '@/utils/string';
 import CardMeta from './CardMeta.astro';
 import { getLangFromUrl, useTranslations } from '@/i18n/utils';
 import MountainClimb from '@/assets/icons/elevation.svg';
@@ -31,12 +31,17 @@ const {
 } = Astro.props.item.data;
 
 const slug = slugify(Astro.props.item.id);
+const mountains = parseMultilineList(mountain);
 ---
 
 <>
 	{type === 'mountain'
-		? mountain && (
-				<CardMeta title={t('MENDIA')} desc={mountain || ''} eventId={slug}>
+		? mountains.length > 0 && (
+				<CardMeta
+					title={mountains.length > 1 ? t('MENDIAK') : t('MENDIA')}
+					desc={mountains}
+					eventId={slug}
+				>
 					<Map slot="icon" />
 				</CardMeta>
 			)

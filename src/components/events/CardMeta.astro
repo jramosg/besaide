@@ -3,12 +3,14 @@ import { slugify } from '@/utils/string';
 
 type Props = {
 	title: string;
-	desc: string;
+	desc: string | string[];
 	eventId?: string;
 };
 const { title, desc, eventId }: Props = Astro.props;
 
 const metaId = eventId ? `${eventId}-${slugify(title)}` : slugify(title);
+const items = Array.isArray(desc) ? desc : [desc];
+const isList = items.length > 1;
 ---
 
 <div class="home-agenda-meta" style={`view-transition-name: meta-${metaId}`}>
@@ -18,9 +20,20 @@ const metaId = eventId ? `${eventId}-${slugify(title)}` : slugify(title);
 	<h4 class="overline" style={`view-transition-name: title-${metaId}`}>
 		{title}
 	</h4>
-	<span class="meta-desc" style={`view-transition-name: desc-${metaId}`}>
-		{desc}
-	</span>
+	{isList ? (
+		<ul
+			class="meta-desc meta-list"
+			style={`view-transition-name: desc-${metaId}`}
+		>
+			{items.map(item => (
+				<li>{item}</li>
+			))}
+		</ul>
+	) : (
+		<span class="meta-desc" style={`view-transition-name: desc-${metaId}`}>
+			{items[0] ?? ''}
+		</span>
+	)}
 </div>
 
 <style>
@@ -52,5 +65,14 @@ const metaId = eventId ? `${eventId}-${slugify(title)}` : slugify(title);
 		--size: 18px;
 		width: var(--size);
 		height: var(--size);
+	}
+
+	.meta-list {
+		margin: 0;
+		padding-left: 1.1em;
+		list-style: disc;
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
 	}
 </style>
