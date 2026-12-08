@@ -26,7 +26,7 @@ const isList = items.length > 1;
 			style={`view-transition-name: desc-${metaId}`}
 		>
 			{items.map(item => (
-				<li>{item}</li>
+				<li class="meta-pill">{item}</li>
 			))}
 		</ul>
 	) : (
@@ -40,24 +40,42 @@ const isList = items.length > 1;
 	.home-agenda-meta {
 		display: grid;
 		grid-template-columns: auto 1fr;
+		grid-template-rows: auto auto;
 		column-gap: var(--s2);
+		row-gap: 0.2rem;
 		align-items: flex-start;
+		align-content: start;
+		max-width: 100%;
 	}
 
 	.icon-container {
 		grid-row: span 2 / span 2;
 		display: flex;
+		color: var(--theme-primary-900);
 	}
 
-	h4,
-	p {
-		margin-bottom: 0;
+	:global([data-theme='dark']) .icon-container {
+		color: var(--theme-primary-300);
+	}
+
+	:global(.event-card) .icon-container {
+		color: inherit;
 	}
 
 	h4 {
+		margin-bottom: 0;
 		align-content: end;
+		color: var(--theme-text-secondary);
+		letter-spacing: 0.04em;
+		font-weight: var(--font-weight-medium);
+		line-height: 1.2;
 	}
-	p {
+
+	:global(.event-card) h4 {
+		color: rgba(255, 255, 255, 0.8);
+	}
+
+	.meta-desc {
 		font-weight: var(--font-weight-medium);
 	}
 
@@ -68,11 +86,36 @@ const isList = items.length > 1;
 	}
 
 	.meta-list {
-		margin: 0;
-		padding-left: 1.1em;
-		list-style: disc;
+		margin: 0.15rem 0 0 0;
+		padding: 0;
+		list-style: none;
 		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+		max-width: 100%;
+	}
+
+	.meta-pill {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.175rem 0.625rem;
+		border-radius: 999px;
+		font-size: var(--font-size-sm);
+		font-weight: var(--font-weight-medium);
+		line-height: 1.35;
+		background: var(--theme-primary-container-alt);
+		color: var(--theme-on-primary-container-colorful);
+		border: 1px solid color-mix(in srgb, var(--theme-primary) 22%, transparent);
+	}
+
+	:global([data-theme='dark']) .meta-pill {
+		border-color: color-mix(in srgb, var(--theme-primary-300) 28%, transparent);
+	}
+
+	:global(.event-card) .meta-pill {
+		background: rgba(255, 255, 255, 0.16);
+		border-color: rgba(255, 255, 255, 0.28);
+		color: #fff;
+		backdrop-filter: blur(4px);
 	}
 </style>
