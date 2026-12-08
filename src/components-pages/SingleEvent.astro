@@ -332,18 +332,14 @@ const eventSchema = {
 	.event-meta-container {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-		gap: var(--s3);
-		align-items: stretch;
+		column-gap: var(--s5);
+		row-gap: var(--s4);
+		align-items: start;
 	}
 
 	.event-meta-container :global(.home-agenda-meta) {
-		padding: var(--s4);
-		background: var(--grey-50);
-		border: 1px solid var(--theme-outline);
-		border-radius: var(--theme-shape-radius);
 		column-gap: var(--s3);
 		row-gap: 0.25rem;
-		transition: border-color var(--theme-transition);
 	}
 
 	.event-meta-container :global(.home-agenda-meta--list) {
@@ -363,12 +359,6 @@ const eventSchema = {
 	.event-meta-container :global(.meta-desc:not(.meta-list)) {
 		font-size: var(--font-size-base);
 		font-weight: var(--font-weight-semibold);
-	}
-
-	:global([data-theme='dark'])
-		.event-meta-container
-		:global(.home-agenda-meta) {
-		background: var(--grey-900);
 	}
 
 	:global([data-theme='dark']) .event-meta-container :global(.icon-container) {
