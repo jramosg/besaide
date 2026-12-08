@@ -31,12 +31,17 @@ const {
 } = Astro.props.item.data;
 
 const slug = slugify(Astro.props.item.id);
+const mountains = (mountain ?? []).map(m => m.trim()).filter(Boolean);
 ---
 
 <>
 	{type === 'mountain'
-		? mountain && (
-				<CardMeta title={t('MENDIA')} desc={mountain || ''} eventId={slug}>
+		? mountains.length > 0 && (
+				<CardMeta
+					title={mountains.length > 1 ? t('MENDIAK') : t('MENDIA')}
+					desc={mountains}
+					eventId={slug}
+				>
 					<Map slot="icon" />
 				</CardMeta>
 			)

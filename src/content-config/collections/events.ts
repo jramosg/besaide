@@ -35,10 +35,18 @@ export const events = collection({
 			],
 			defaultValue: 'mountain'
 		}),
-		mountain: fields.text({
-			label: 'Mendia / Montaña',
-			description: 'Mendi edo gailurraren izena'
-		}),
+		mountain: fields.array(
+			fields.text({
+				label: 'Mendia / Montaña',
+				validation: { isRequired: true }
+			}),
+			{
+				label: 'Mendiak / Montañas',
+				description:
+					'Mendi edo gailurren izenak / Nombres de los montes o cimas',
+				itemLabel: props => props.value || 'Mendia / Montaña'
+			}
+		),
 		location: fields.text({
 			label: 'Tokia / Lugar',
 			description: 'Non egingo den ekitaldia / Dónde se realizará el evento'

@@ -1,7 +1,8 @@
 title: Demanda mendilerroa
 date: 2026-09-27
 type: mountain
-mountain: Chilizarrias, 1825 m
+mountain:
+  - Chilizarrias, 1825 m
 location: Pazuengos-Ezcaray
 duration: 5 ordu inguru
 meetingPoint: Forum atzealdeko autobus geltokian

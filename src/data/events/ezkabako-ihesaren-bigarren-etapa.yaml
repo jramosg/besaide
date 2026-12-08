@@ -1,7 +1,8 @@
 title: 'Ezkabako ihesa '
 date: 2026-12-13
 type: mountain
-mountain: Olabe-Zubiri
+mountain:
+  - Olabe-Zubiri
 meetingPoint: Forum atzeko autobus geltokian
 time: '7:30 '
 elevationGain: 850 m

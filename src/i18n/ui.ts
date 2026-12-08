@@ -95,6 +95,7 @@ export const ui = {
 		'Agenda osoa ikusi': 'Ver toda la agenda',
 		// Event meta labels
 		MENDIA: 'MONTAÑA',
+		MENDIAK: 'MONTAÑAS',
 		TOKIA: 'UBICACIÓN',
 		TOPAGUNEA: 'PUNTO DE ENCUENTRO',
 		IRAUPENA: 'DURACIÓN',
@@ -413,6 +414,7 @@ export const ui = {
 		'Agenda osoa ikusi': 'Agenda osoa ikusi',
 		// Event meta labels (eu)
 		MENDIA: 'Mendia',
+		MENDIAK: 'Mendiak',
 		TOKIA: 'TOKIA',
 		TOPAGUNEA: 'Topagunea',
 		IRAUPENA: 'Iraupena',

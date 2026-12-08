@@ -1,7 +1,8 @@
 title: Adi mendia
 date: 2026-07-05
 type: mountain
-mountain: Adi, 1457 m
+mountain:
+  - Adi, 1457 m
 location: Nafarroa
 elevationGain: 1457 m
 image: '@/assets/images/events/adi-mendia/image.PNG'

@@ -3,12 +3,14 @@ import { slugify } from '@/utils/string';
 
 type Props = {
 	title: string;
-	desc: string;
+	desc: string | string[];
 	eventId?: string;
 };
 const { title, desc, eventId }: Props = Astro.props;
 
 const metaId = eventId ? `${eventId}-${slugify(title)}` : slugify(title);
+const items = Array.isArray(desc) ? desc : [desc];
+const isList = items.length > 1;
 ---
 
 <div class="home-agenda-meta" style={`view-transition-name: meta-${metaId}`}>
@@ -18,17 +20,30 @@ const metaId = eventId ? `${eventId}-${slugify(title)}` : slugify(title);
 	<h4 class="overline" style={`view-transition-name: title-${metaId}`}>
 		{title}
 	</h4>
-	<span class="meta-desc" style={`view-transition-name: desc-${metaId}`}>
-		{desc}
-	</span>
+	{isList ? (
+		<ul
+			class="meta-desc meta-list"
+			style={`view-transition-name: desc-${metaId}`}
+		>
+			{items.map(item => (
+				<li class="meta-pill">{item}</li>
+			))}
+		</ul>
+	) : (
+		<span class="meta-desc" style={`view-transition-name: desc-${metaId}`}>
+			{items[0] ?? ''}
+		</span>
+	)}
 </div>
 
 <style>
 	.home-agenda-meta {
 		display: grid;
 		grid-template-columns: auto 1fr;
+		grid-template-rows: auto auto;
 		column-gap: var(--s2);
 		align-items: flex-start;
+		align-content: start;
 	}
 
 	.icon-container {
@@ -52,5 +67,39 @@ const metaId = eventId ? `${eventId}-${slugify(title)}` : slugify(title);
 		--size: 18px;
 		width: var(--size);
 		height: var(--size);
+	}
+
+	.meta-list {
+		margin: 0.15rem 0 0 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+		max-width: 100%;
+	}
+
+	.meta-pill {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.175rem 0.625rem;
+		border-radius: 999px;
+		font-size: var(--font-size-sm);
+		font-weight: var(--font-weight-medium);
+		line-height: 1.35;
+		background: var(--theme-primary-container-alt);
+		color: var(--theme-on-primary-container-colorful);
+		border: 1px solid color-mix(in srgb, var(--theme-primary) 22%, transparent);
+	}
+
+	:global([data-theme='dark']) .meta-pill {
+		border-color: color-mix(in srgb, var(--theme-primary-300) 28%, transparent);
+	}
+
+	:global(.event-card) .meta-pill {
+		background: rgba(255, 255, 255, 0.16);
+		border-color: rgba(255, 255, 255, 0.28);
+		color: #fff;
+		backdrop-filter: blur(4px);
 	}
 </style>

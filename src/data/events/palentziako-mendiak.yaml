@@ -2,9 +2,10 @@ title: 'Palentziako mendiak '
 date: 2026-06-12
 endDate: 2026-06-14
 type: mountain
-mountain: >-
-  Peña Redonda, 1991 m / Pico Almonga-Pico de las Cruces -Tejada de Tosande,
-  1558 m
+mountain:
+  - >-
+    Peña Redonda, 1991 m / Pico Almonga-Pico de las Cruces -Tejada de Tosande,
+    1558 m
 location: Palentzia
 meetingPoint: Zalduespeko autobus geltokian
 time: '16:30'

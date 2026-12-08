@@ -2,7 +2,8 @@ title: GREDOS MENDILERROA
 date: 2025-09-12
 endDate: 2025-09-14
 type: mountain
-mountain: Gredos Mendilerroa
+mountain:
+  - Gredos Mendilerroa
 duration: 3 egun
 meetingPoint: Zalduspe
 time: '14:30'

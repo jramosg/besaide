@@ -64,7 +64,10 @@ const eventType = eventTypeMap[event.data.type] || event.data.type;
 const isFinished = new Date() > eventDate;
 const eventLocation =
 	event.data.location?.trim() ||
-	event.data.mountain?.trim() ||
+	(event.data.mountain ?? [])
+		.map(m => m.trim())
+		.filter(Boolean)
+		.join(', ') ||
 	event.data.meetingPoint?.trim() ||
 	'Arrasate';
 
@@ -331,6 +334,7 @@ const eventSchema = {
 		grid-template-columns: repeat(auto-fit, minmax(150px, max-content));
 		column-gap: var(--s5);
 		row-gap: var(--s4);
+		align-items: start;
 	}
 
 	.summary {
