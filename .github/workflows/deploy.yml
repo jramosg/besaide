@@ -1,17 +1,21 @@
 name: Deploy to VPS
 
+# Checks and the image build run in parallel; the deploy waits for both.
+# Triggering on push (not workflow_run) means fork PRs can never reach this
+# workflow, and the commit under test is exactly the commit that ships.
 on:
-  workflow_run:
-    workflows: ['Code Quality Checks']
-    types: [completed]
+  push:
     branches: [master]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   # Skipped commits must not cancel an active deployment.
   group: >-
     deploy-${{
-      contains(github.event.workflow_run.head_commit.message, '[skip deploy]')
+      contains(github.event.head_commit.message, '[skip deploy]')
       && github.run_id || github.ref
     }}
   cancel-in-progress: true
@@ -20,22 +24,18 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
   NGINX_IMAGE_NAME: ${{ github.repository }}-nginx
-  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  DEPLOY_SHA: ${{ github.sha }}
 
 jobs:
+  checks:
+    # Manual deploys of a known-good commit skip the checks.
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/code-quality-checks.yml
+
   build-and-push:
-    # The branches filter and head_branch also match a fork PR from a
-    # branch named "master"; require a push to this repository so fork
-    # code is never built, pushed to GHCR or deployed.
-    if: |
+    if: >-
       github.event_name == 'workflow_dispatch' ||
-      (
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.event == 'push' &&
-        github.event.workflow_run.head_repository.full_name == github.repository &&
-        github.event.workflow_run.head_branch == 'master' &&
-        !contains(github.event.workflow_run.head_commit.message, '[skip deploy]')
-      )
+      !contains(github.event.head_commit.message, '[skip deploy]')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -48,8 +48,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -68,7 +66,6 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
             type=raw,value=sha-${{ env.DEPLOY_SHA }}
-            type=raw,value=latest
 
       - name: Extract metadata for Nginx service
         id: nginx-meta
@@ -77,7 +74,6 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.NGINX_IMAGE_NAME }}
           tags: |
             type=raw,value=sha-${{ env.DEPLOY_SHA }}
-            type=raw,value=latest
 
       - name: Build and push Node image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v6
@@ -107,7 +103,13 @@ jobs:
 
   deploy:
     runs-on: ubuntu-latest
-    needs: build-and-push
+    needs: [checks, build-and-push]
+    # `checks` is skipped for manual runs, so a plain `needs` would skip the
+    # deploy too; require that nothing failed and the image was built.
+    if: >-
+      !cancelled() &&
+      needs.build-and-push.result == 'success' &&
+      contains(fromJSON('["success", "skipped"]'), needs.checks.result)
     permissions:
       contents: read
 
@@ -132,3 +134,31 @@ jobs:
 
       - name: Verify site
         run: curl -fsS --retry 5 --retry-delay 3 -o /dev/null https://besaide.eus/
+
+  promote-latest:
+    # Only a deployed, verified build becomes `latest`; the image jobs push
+    # sha tags alone because they run before the checks have passed.
+    runs-on: ubuntu-latest
+    needs: [build-and-push, deploy]
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag deployed images as latest
+        run: |
+          set -eu
+          for image in "$REGISTRY/$IMAGE_NAME" "$REGISTRY/$NGINX_IMAGE_NAME"; do
+            docker buildx imagetools create \
+              --tag "$image:latest" "$image:sha-$DEPLOY_SHA"
+          done

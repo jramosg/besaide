@@ -1,11 +1,14 @@
 name: Code Quality Checks
 
+# Pushes to master run these checks through deploy.yml (workflow_call), so
+# the image build and the checks execute in parallel and only once.
 on:
   push:
-    branches: ['**']
+    branches-ignore: [master]
   pull_request:
     branches: ['**']
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -47,6 +50,8 @@ jobs:
 
   docker-build:
     name: Build production Docker image
+    # Master builds and publishes the image in deploy.yml instead.
+    if: github.ref != 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: read
