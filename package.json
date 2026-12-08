@@ -27,7 +27,7 @@
 		"@astrojs/react": "^7.1.9",
 		"@fontsource-variable/roboto": "^5.3.0",
 		"@fullcalendar/react": "^7.1.5",
-		"@keystar/ui": "~0.10.1",
+		"@keystar/ui": "~0.10.2",
 		"@keystatic/astro": "^6.0.0",
 		"@keystatic/core": "^0.6.10",
 		"@lucide/astro": "^1.77.0",
