@@ -13,7 +13,10 @@ const items = Array.isArray(desc) ? desc : [desc];
 const isList = items.length > 1;
 ---
 
-<div class="home-agenda-meta" style={`view-transition-name: meta-${metaId}`}>
+<div
+	class:list={['home-agenda-meta', isList && 'home-agenda-meta--list']}
+	style={`view-transition-name: meta-${metaId}`}
+>
 	<div class="icon-container" style={`view-transition-name: icon-${metaId}`}>
 		<slot name="icon" />
 	</div>
