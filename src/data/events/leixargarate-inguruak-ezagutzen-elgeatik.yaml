@@ -1,7 +1,8 @@
 title: Leixargarate inguruak ezagutzen Elgeatik
 date: 2026-05-24
 type: mountain
-mountain: Elgea-Bizkarlatza-Pagobedeinkatugaina-Makatzagain-Leintz Gatzaga
+mountain:
+  - Elgea-Bizkarlatza-Pagobedeinkatugaina-Makatzagain-Leintz Gatzaga
 location: Leixargarate
 durationHours: 5
 meetingPoint: 'Forum atzealdeko autobus geltokian '

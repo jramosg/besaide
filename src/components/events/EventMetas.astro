@@ -1,5 +1,5 @@
 ---
-import { parseMultilineList, slugify } from '@/utils/string';
+import { slugify } from '@/utils/string';
 import CardMeta from './CardMeta.astro';
 import { getLangFromUrl, useTranslations } from '@/i18n/utils';
 import MountainClimb from '@/assets/icons/elevation.svg';
@@ -31,7 +31,7 @@ const {
 } = Astro.props.item.data;
 
 const slug = slugify(Astro.props.item.id);
-const mountains = parseMultilineList(mountain);
+const mountains = (mountain ?? []).map(m => m.trim()).filter(Boolean);
 ---
 
 <>

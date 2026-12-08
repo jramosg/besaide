@@ -1,7 +1,8 @@
 title: GANUZA-GALDEANO
 date: 2025-10-19
 type: mountain
-mountain: Lokiz
+mountain:
+  - Lokiz
 duration: 4 ordu terdi
 durationHours: 4.5
 meetingPoint: Forumen atzean

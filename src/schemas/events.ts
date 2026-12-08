@@ -18,7 +18,7 @@ export const eventsSchema = (image: ImageFunction) =>
 				'course',
 				'speleology'
 			]),
-			mountain: z.string().optional(),
+			mountain: z.array(z.string()).optional(),
 			location: z.string().optional(),
 			duration: z.string().optional(),
 			meetingPoint: z.string().optional(),

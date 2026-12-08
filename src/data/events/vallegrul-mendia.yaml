@@ -1,7 +1,8 @@
 title: Vallegrul mendia
 date: 2026-11-15
 type: mountain
-mountain: Vallegrul, 1224 m
+mountain:
+  - Vallegrul, 1224 m
 location: Valderejo parke naturala, Araba
 meetingPoint: Forum atzealdeko autobus geltokian
 time: '7:30'

@@ -1,7 +1,8 @@
 title: Oiz mendia
 date: 2026-03-15
 type: mountain
-mountain: Oiz, 1026m
+mountain:
+  - Oiz, 1026m
 durationHours: 5
 meetingPoint: Forum atzealdeko autobus geltokia
 time: '7:30'

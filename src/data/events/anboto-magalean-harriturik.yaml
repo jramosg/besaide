@@ -1,7 +1,8 @@
 title: '"Anboto magalean harriturik" ekimena'
 date: 2026-05-09
 type: mountain
-mountain: Anboto, 1331 m
+mountain:
+  - Anboto, 1331 m
 duration: '5 '
 durationHours: 5
 meetingPoint: Zalduspeko autobus geltokian (kotxeak antolatuko dira bertan)

@@ -1,7 +1,8 @@
 title: 'Itzaga mendia '
 date: 2026-05-17
 type: mountain
-mountain: Itzaga
+mountain:
+  - Itzaga
 location: Hitzagaondo harana, Nafarroa
 durationHours: 5
 meetingPoint: Forum atzealdeko autobus geltokian

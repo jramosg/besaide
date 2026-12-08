@@ -1,7 +1,8 @@
 title: Arkamu mendilerroa
 date: 2026-02-15
 type: mountain
-mountain: Montemayor , 1104 m  - Cotorrillo, 1084 m
+mountain:
+  - Montemayor , 1104 m  - Cotorrillo, 1084 m
 location: Uribarri Kuartango
 duration: 5 ordu
 durationHours: 5
