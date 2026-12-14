@@ -1,5 +1,5 @@
 # Base with pnpm and the manifests; every dependency layer keys off these.
-FROM node:26.13.1-alpine AS base
+FROM node:26.15.0-alpine AS base
 ENV ASTRO_TELEMETRY_DISABLED=1
 RUN npm install --global pnpm@12.18.0
 WORKDIR /app
@@ -24,7 +24,7 @@ COPY . .
 RUN pnpm exec astro build
 
 # Production stage
-FROM node:26.13.1-alpine AS runner
+FROM node:26.15.0-alpine AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production
