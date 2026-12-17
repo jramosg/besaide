@@ -8,11 +8,9 @@ export const sortedNewsPosts = async (): Promise<CollectionEntry<'news'>[]> => {
 	// load collection
 	let allNewsPosts = await getCollection('news');
 
-	return allNewsPosts.sort((a, b) => {
-		const dateA = new Date(a.data.date);
-		const dateB = new Date(b.data.date);
-		return dateB.getTime() - dateA.getTime(); // Newest first
-	});
+	return allNewsPosts.sort(
+		(a, b) => b.data.date.getTime() - a.data.date.getTime()
+	); // Newest first
 };
 
 export function processNewsItem(
