@@ -76,14 +76,17 @@ const {
 	}
 
 	.checkbox-input:focus {
-		outline: none;
-		border-color: var(--theme-primary);
+		border-color: var(--theme-focus-ring);
 		box-shadow: 0 0 0 3px var(--theme-input-focus-ring);
 	}
 
+	.checkbox-input:focus:not(:focus-visible) {
+		outline: none;
+	}
+
 	.checkbox-input:checked {
-		background-color: var(--theme-primary-900);
-		border-color: var(--theme-primary-900);
+		background-color: var(--theme-control-checked-bg);
+		border-color: var(--theme-control-checked-bg);
 	}
 
 	.checkbox-input:checked::after {
@@ -93,7 +96,7 @@ const {
 		top: 1px;
 		width: 5px;
 		height: 10px;
-		border: solid var(--theme-on-primary);
+		border: solid var(--theme-control-checked-fg);
 		border-width: 0 2px 2px 0;
 		transform: rotate(45deg);
 	}
