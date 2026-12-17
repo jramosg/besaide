@@ -31,16 +31,14 @@ const {
 		includeToggles={false}
 	>
 		<Fragment slot="logo">
-			<Logo />
+			<Logo alt="" />
 		</Fragment>
 	</Header>
 	<DrawerNav navData={nav} />
 	<Tag id="page" class={pageClass} {...rest}>
 		<slot />
 	</Tag>
-	<Footer slot="footer">
-		<Logo slot="logo" />
-	</Footer>
+	<Footer slot="footer" />
 	<ToastContainer />
 </Layout>
 
