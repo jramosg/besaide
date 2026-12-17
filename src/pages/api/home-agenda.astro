@@ -1,0 +1,59 @@
+---
+import HomeAgendaMonthGroup from '@/components/events/HomeAgendaMonthGroup.astro';
+import { getUrlFromID } from '@/i18n/utils';
+import { sortedAndFilteredEvents } from '@/utils/events';
+import {
+	getVisibleCalendarRange,
+	parseHomeAgendaParams,
+	selectMonthAgendaData
+} from '@/utils/homeAgenda';
+
+export const prerender = false;
+export const partial = true;
+
+const parsed = parseHomeAgendaParams(Astro.url.searchParams);
+
+if (!parsed.ok) {
+	return new Response(parsed.error, {
+		status: 400,
+		headers: {
+			'Content-Type': 'text/plain; charset=utf-8'
+		}
+	});
+}
+
+const { year, monthIndex, lang } = parsed;
+const today = new Date();
+const agendaSection = getUrlFromID('agenda', lang);
+const visibleRange = getVisibleCalendarRange(year, monthIndex);
+
+const events = await sortedAndFilteredEvents(agendaSection, today, {
+	dateRange: visibleRange
+});
+
+const { monthKey, monthEvents, calendarEvents } = selectMonthAgendaData(
+	events,
+	year,
+	monthIndex
+);
+
+Astro.response.headers.set(
+	'Cache-Control',
+	'public, max-age=60, stale-while-revalidate=300'
+);
+---
+
+<div
+	data-home-agenda-payload
+	data-month-key={monthKey}
+	data-has-events={monthEvents.length > 0 ? 'true' : 'false'}
+	data-calendar-events={JSON.stringify(calendarEvents)}
+>
+	{monthEvents.length > 0 && (
+		<HomeAgendaMonthGroup
+			monthKey={monthKey}
+			events={monthEvents}
+			lang={lang}
+		/>
+	)}
+</div>

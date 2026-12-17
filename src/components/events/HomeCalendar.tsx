@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DayPicker } from 'react-day-picker';
 import { navigate } from 'astro:transitions/client';
 import 'react-day-picker/style.css';
+import type { CalendarEvent } from '@/utils/homeAgenda';
 
 // Monday-first weekday abbreviations
 const WEEKDAYS_EU = ['al.', 'ar.', 'az.', 'og.', 'or.', 'lr.', 'ig.'];
@@ -88,16 +89,18 @@ function formatDayLabel(date: Date, lang: 'eu' | 'es'): string {
 	return `${day} de ${month} de ${year}, ${WEEKDAY_NAMES_ES[dow]}`;
 }
 
-interface CalendarEvent {
-	date: string; // YYYY-MM-DD (local date)
-	endDate?: string; // YYYY-MM-DD (local date, for multi-day events)
-	type: string;
-	slug: string;
-}
-
 interface HomeCalendarProps {
 	events: CalendarEvent[];
 	lang: 'eu' | 'es';
+	initialYear?: number;
+	initialMonth?: number;
+	endpoint?: string;
+}
+
+interface CachedMonth {
+	html: string;
+	hasEvents: boolean;
+	events: CalendarEvent[];
 }
 
 /** Parse "YYYY-MM-DD" into a local Date */
@@ -119,8 +122,87 @@ function getDateRange(startStr: string, endStr: string): Date[] {
 	return dates;
 }
 
-export default function HomeCalendar({ events, lang }: HomeCalendarProps) {
-	const [month, setMonth] = useState(new Date());
+function eventKey(evt: CalendarEvent): string {
+	return `${evt.slug}|${evt.date}|${evt.endDate ?? ''}`;
+}
+
+function mergeCalendarEvents(
+	existing: CalendarEvent[],
+	incoming: CalendarEvent[]
+): CalendarEvent[] {
+	if (incoming.length === 0) return existing;
+	const byKey = new Map<string, CalendarEvent>();
+	for (const evt of existing) {
+		byKey.set(eventKey(evt), evt);
+	}
+	let changed = false;
+	for (const evt of incoming) {
+		const key = eventKey(evt);
+		if (!byKey.has(key)) {
+			byKey.set(key, evt);
+			changed = true;
+		}
+	}
+	return changed ? Array.from(byKey.values()) : existing;
+}
+
+function renderAgendaEvents(html: string, hasEvents: boolean): void {
+	const container = document.getElementById('home-agenda-events');
+	const emptyState = document.getElementById('home-agenda-empty');
+	if (!container) return;
+
+	container
+		.querySelectorAll('.home-agenda-month-group')
+		.forEach(node => node.remove());
+
+	if (hasEvents && html) {
+		const template = document.createElement('template');
+		template.innerHTML = html.trim();
+		const groupEl = template.content.firstElementChild;
+		if (groupEl) {
+			if (emptyState && emptyState.parentElement === container) {
+				container.insertBefore(groupEl, emptyState);
+			} else {
+				container.prepend(groupEl);
+			}
+		}
+	}
+
+	if (emptyState) {
+		emptyState.style.display = hasEvents ? 'none' : '';
+	}
+}
+
+export default function HomeCalendar({
+	events,
+	lang,
+	initialYear,
+	initialMonth,
+	endpoint = '/api/home-agenda'
+}: HomeCalendarProps) {
+	const initialDate = useMemo(() => {
+		if (initialYear !== undefined && initialMonth !== undefined) {
+			return new Date(initialYear, initialMonth, 1);
+		}
+		const now = new Date();
+		return new Date(now.getFullYear(), now.getMonth(), 1);
+	}, [initialYear, initialMonth]);
+
+	const initialMonthKey = `${initialDate.getFullYear()}-${initialDate.getMonth()}`;
+	const [month, setMonth] = useState(initialDate);
+	const [knownEvents, setKnownEvents] = useState<CalendarEvent[]>(events);
+
+	const cacheRef = useRef<Map<string, CachedMonth>>(new Map());
+	const abortControllerRef = useRef<AbortController | null>(null);
+	const activeMonthKeyRef = useRef<string>(initialMonthKey);
+	const initialCachedRef = useRef<boolean>(false);
+
+	useEffect(() => {
+		return () => {
+			abortControllerRef.current?.abort();
+		};
+	}, []);
+
 	const weekdays = lang === 'eu' ? WEEKDAYS_EU : WEEKDAYS_ES;
 	const weekdayNames = lang === 'eu' ? WEEKDAY_NAMES_EU : WEEKDAY_NAMES_ES;
 
@@ -137,7 +219,7 @@ export default function HomeCalendar({ events, lang }: HomeCalendarProps) {
 			const toKey = (d: Date) =>
 				`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-			for (const evt of events) {
+			for (const evt of knownEvents) {
 				if (evt.endDate && evt.endDate !== evt.date) {
 					const allDates = getDateRange(evt.date, evt.endDate);
 					if (allDates.length >= 2) {
@@ -175,7 +257,7 @@ export default function HomeCalendar({ events, lang }: HomeCalendarProps) {
 				singleEvent: singles,
 				urlByDay: resolved
 			};
-		}, [events]);
+		}, [knownEvents]);
 
 	const handleDayClick = (day: Date) => {
 		const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
@@ -183,30 +265,111 @@ export default function HomeCalendar({ events, lang }: HomeCalendarProps) {
 		if (url) navigate(url);
 	};
 
-	const handleMonthChange = (newMonth: Date) => {
+	const ensureInitialMonthCached = () => {
+		if (initialCachedRef.current) return;
+		initialCachedRef.current = true;
+
+		const initialCacheKey = `${lang}:${initialMonthKey}`;
+		if (cacheRef.current.has(initialCacheKey)) return;
+
+		const container = document.getElementById('home-agenda-events');
+		const existingGroup = container?.querySelector<HTMLElement>(
+			`.home-agenda-month-group[data-month-key="${initialMonthKey}"]`
+		);
+		cacheRef.current.set(initialCacheKey, {
+			html: existingGroup?.outerHTML ?? '',
+			hasEvents: Boolean(existingGroup),
+			events
+		});
+	};
+
+	const handleMonthChange = async (newMonth: Date) => {
 		const prvMonth = month;
 		setMonth(newMonth);
 		if (
-			prvMonth.getMonth() !== newMonth.getMonth() ||
-			prvMonth.getFullYear() !== newMonth.getFullYear()
+			prvMonth.getMonth() === newMonth.getMonth() &&
+			prvMonth.getFullYear() === newMonth.getFullYear()
 		) {
-			const monthKey = `${newMonth.getFullYear()}-${newMonth.getMonth()}`;
-			const groups = document.querySelectorAll('.home-agenda-month-group');
-			const emptyState = document.getElementById('home-agenda-empty');
-			let hasEvents = false;
+			return;
+		}
 
-			groups.forEach(group => {
-				const el = group as HTMLElement;
-				if (el.dataset.monthKey === monthKey) {
-					el.style.display = '';
-					hasEvents = true;
-				} else {
-					el.style.display = 'none';
-				}
+		ensureInitialMonthCached();
+
+		const targetYear = newMonth.getFullYear();
+		const targetMonthIndex = newMonth.getMonth();
+		const monthKey = `${targetYear}-${targetMonthIndex}`;
+		const cacheKey = `${lang}:${monthKey}`;
+
+		activeMonthKeyRef.current = monthKey;
+		abortControllerRef.current?.abort();
+		abortControllerRef.current = null;
+
+		const cached = cacheRef.current.get(cacheKey);
+		if (cached) {
+			renderAgendaEvents(cached.html, cached.hasEvents);
+			return;
+		}
+
+		const controller = new AbortController();
+		abortControllerRef.current = controller;
+
+		try {
+			const params = new URLSearchParams({
+				year: String(targetYear),
+				month: String(targetMonthIndex + 1),
+				lang
 			});
+			const response = await fetch(`${endpoint}?${params.toString()}`, {
+				signal: controller.signal
+			});
+			if (!response.ok) {
+				return;
+			}
 
-			if (emptyState) {
-				emptyState.style.display = hasEvents ? 'none' : '';
+			const responseText = await response.text();
+			if (controller.signal.aborted) return;
+
+			const doc = new DOMParser().parseFromString(responseText, 'text/html');
+			const payloadEl = doc.querySelector<HTMLElement>(
+				'[data-home-agenda-payload]'
+			);
+			const hasEvents = payloadEl?.dataset.hasEvents === 'true';
+			const groupEl = payloadEl?.querySelector('.home-agenda-month-group');
+			const html = groupEl?.outerHTML ?? '';
+
+			let fetchedEvents: CalendarEvent[] = [];
+			if (payloadEl?.dataset.calendarEvents) {
+				try {
+					const parsed = JSON.parse(payloadEl.dataset.calendarEvents);
+					if (Array.isArray(parsed)) {
+						fetchedEvents = parsed;
+					}
+				} catch {
+					fetchedEvents = [];
+				}
+			}
+
+			const entry: CachedMonth = {
+				html,
+				hasEvents,
+				events: fetchedEvents
+			};
+			cacheRef.current.set(cacheKey, entry);
+			setKnownEvents(prev => mergeCalendarEvents(prev, fetchedEvents));
+
+			if (
+				!controller.signal.aborted &&
+				activeMonthKeyRef.current === monthKey
+			) {
+				renderAgendaEvents(entry.html, entry.hasEvents);
+			}
+		} catch (error) {
+			if (error instanceof DOMException && error.name === 'AbortError') {
+				return;
+			}
+		} finally {
+			if (abortControllerRef.current === controller) {
+				abortControllerRef.current = null;
 			}
 		}
 	};
