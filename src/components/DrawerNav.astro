@@ -2,7 +2,7 @@
 import { navActions, type Nav } from '@/config/nav';
 import { getLangFromUrl, getUrlFromID, useTranslations } from '@/i18n/utils';
 import Button from './buttons/Button.astro';
-import { ChevronDown } from '@lucide/astro';
+import { ChevronDown, X } from '@lucide/astro';
 
 type Props = {
 	navData: Nav;
@@ -14,15 +14,16 @@ const lang = getLangFromUrl(url);
 const t = useTranslations(lang);
 ---
 
-<aside
-	id="menu-overlay"
-	class="menu-overlay"
-	role="dialog"
-	aria-modal="true"
-	aria-label={t('Menua')}
-	aria-hidden="true"
-	inert
->
+<dialog id="menu-overlay" class="menu-overlay" aria-label={t('Menua')}>
+	<div class="drawer-header">
+		<button
+			type="button"
+			class="drawer-close-button"
+			aria-label={t('Menua itxi')}
+		>
+			<X size={28} aria-hidden="true" />
+		</button>
+	</div>
 	<nav class="drawer-menu-nav" aria-label={t('Nabigazio nagusia')}>
 		<ul class="main-list" role="list">
 			{navData?.map((navItem, i) => {
@@ -35,11 +36,11 @@ const t = useTranslations(lang);
 						{hasChildren ? (
 							<>
 								<button
+									type="button"
 									class="drawer-menu-toggle"
 									data-slug={navItem.slug}
 									aria-expanded="false"
 									aria-controls={`drawer-submenu-${i}`}
-									tabindex="-1"
 								>
 									{t(navItem.title)}
 									<ChevronDown
@@ -52,12 +53,13 @@ const t = useTranslations(lang);
 									class="drawer-submenu"
 									id={`drawer-submenu-${i}`}
 									role="list"
+									hidden
+									inert
 								>
 									{navItem.children.map(child => (
 										<li>
 											<a
 												href={getUrlFromID(child.slug, lang)}
-												tabindex="-1"
 												class="drawer-submenu-link"
 											>
 												{t(child.title)}
@@ -76,7 +78,6 @@ const t = useTranslations(lang);
 										? { year: new Date().getFullYear() }
 										: undefined
 								)}
-								tabindex="-1"
 							>
 								{t(navItem.title)}
 							</a>
@@ -94,7 +95,6 @@ const t = useTranslations(lang);
 						bordered={i === 1}
 						tonal={i === 0}
 						href={getUrlFromID(action.slug, lang)}
-						tabindex="-1"
 					>
 						{t(action.title)}
 					</Button>
@@ -102,42 +102,90 @@ const t = useTranslations(lang);
 			))}
 		</ul>
 	</nav>
-</aside>
-<div id="drawer-backdrop" class="drawer-backdrop"></div>
+</dialog>
 <style>
 	:root {
 		--drawer-animation: 0.3s cubic-bezier(0.4, 2, 0.6, 1);
 	}
 	.menu-overlay {
-		padding-top: var(--header-height);
-		padding-bottom: var(--s6);
+		border: none;
+		margin: 0;
+		padding: 0 0 var(--s6);
 		position: fixed;
-		display: flex;
-		flex-direction: column;
 		inset: 0;
-		z-index: var(--z-index-drawer);
 		background: var(--theme-primary-900);
 		color: var(--theme-on-primary, #fff);
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
 		overflow-y: auto;
-		opacity: 0;
-		pointer-events: none;
-		transition:
-			opacity var(--drawer-animation),
-			transform var(--drawer-animation);
-		transform: translateX(100vw);
 		width: 100vw;
 		max-width: 100vw;
 		min-height: 100vh;
-		height: 100%;
+		max-height: 100dvh;
+		height: 100dvh;
+		opacity: 0;
+		transform: translateX(100vw);
+		transition:
+			opacity var(--drawer-animation),
+			transform var(--drawer-animation);
 	}
-	.menu-overlay.open {
+	.menu-overlay[open] {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
 		opacity: 1;
-		pointer-events: auto;
 		transform: translateX(0);
+	}
+
+	.menu-overlay::backdrop {
+		background: rgba(0, 0, 0, 0.35);
+		backdrop-filter: blur(2px);
+		opacity: 1;
+		transition: opacity var(--drawer-animation);
+	}
+
+	@starting-style {
+		.menu-overlay[open] {
+			opacity: 0;
+			transform: translateX(100vw);
+		}
+		.menu-overlay[open]::backdrop {
+			opacity: 0;
+		}
+	}
+
+	.drawer-header {
+		width: 100%;
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		padding: var(--s4) var(--s5);
+		flex-shrink: 0;
+	}
+
+	.drawer-close-button {
+		background: transparent;
+		border: 1px solid rgba(255, 255, 255, 0.25);
+		border-radius: 50%;
+		color: var(--theme-on-primary, #fff);
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		transition:
+			background-color 0.2s ease,
+			transform 0.2s ease;
+	}
+
+	.drawer-close-button:hover {
+		background: rgba(255, 255, 255, 0.15);
+		transform: scale(1.05);
+	}
+
+	.drawer-close-button:focus-visible {
+		outline: 2px solid var(--theme-on-primary);
+		outline-offset: 4px;
 	}
 
 	:global(header[drawer-open]) {
@@ -152,6 +200,7 @@ const t = useTranslations(lang);
 		.menu-overlay {
 			width: 400px;
 			max-width: 90vw;
+			margin-left: auto;
 			right: 0;
 			left: auto;
 			inset: 0 0 0 auto;
@@ -169,6 +218,10 @@ const t = useTranslations(lang);
 
 	.drawer-menu-nav {
 		flex: 1;
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
 		padding-bottom: 48px;
 		ul {
 			list-style: none;
@@ -186,8 +239,8 @@ const t = useTranslations(lang);
 	}
 
 	.drawer-menu-item {
-		opacity: 0;
-		transform: translateY(40px) scale(0.95);
+		opacity: 1;
+		transform: translateY(0) scale(1);
 		transition:
 			opacity var(--drawer-animation),
 			transform var(--drawer-animation);
@@ -196,9 +249,12 @@ const t = useTranslations(lang);
 		align-items: center;
 		justify-content: center;
 	}
-	.menu-overlay.open .drawer-menu-item {
-		opacity: 1;
-		transform: translateY(0) scale(1);
+
+	@starting-style {
+		.menu-overlay[open] .drawer-menu-item {
+			opacity: 0;
+			transform: translateY(40px) scale(0.95);
+		}
 	}
 
 	.drawer-menu-item a:not(.drawer-menu-item-button) {
@@ -263,6 +319,10 @@ const t = useTranslations(lang);
 		transition: max-height 0.3s ease;
 	}
 
+	.drawer-submenu[hidden] {
+		display: none;
+	}
+
 	.drawer-menu-item.has-submenu.expanded .drawer-submenu {
 		max-height: 500px;
 		padding-top: var(--s2, 0.5rem);
@@ -296,196 +356,122 @@ const t = useTranslations(lang);
 		top: var(--s6);
 		transition-delay: 200ms;
 	}
-	.menu-overlay.open .logo-menu-item {
+	.menu-overlay[open] .logo-menu-item {
 		opacity: 1;
 		transform: translateY(0) scale(1);
-	}
-
-	.drawer-backdrop {
-		position: fixed;
-		inset: 0;
-		z-index: var(--z-index-backdrop);
-		background: rgba(0, 0, 0, 0.35);
-		backdrop-filter: blur(2px);
-		opacity: 0;
-		pointer-events: none;
-		transition: opacity var(--drawer-animation);
-	}
-	.drawer-backdrop.open {
-		opacity: 1;
-		pointer-events: auto;
 	}
 </style>
 
 <script>
-	document.addEventListener('astro:page-load', () => {
+	import { createModalDialogController } from '@/utils/modalDialog';
+
+	let cleanupDrawer: (() => void) | null = null;
+
+	function initDrawerNav() {
+		cleanupDrawer?.();
+		cleanupDrawer = null;
+
 		const menuButtonContainer = document.getElementById(
 			'header-burger-container'
 		);
 		const menuButton = document.getElementById('menuButton');
 		const header = document.getElementById('besaideHeader');
-		const menuOverlay = document.getElementById('menu-overlay');
-		const drawerBackdrop = document.getElementById('drawer-backdrop');
+		const menuOverlay = document.getElementById(
+			'menu-overlay'
+		) as HTMLDialogElement | null;
+		const closeButton = menuOverlay?.querySelector(
+			'.drawer-close-button'
+		) as HTMLButtonElement | null;
 
-		if (!menuButton || !menuOverlay || !drawerBackdrop) return;
+		if (!menuButton || !menuOverlay) return;
 		const { openLabel, closeLabel } = menuButton.dataset;
 
-		let hideTimeout: null | ReturnType<typeof setTimeout>;
-		let previouslyFocusedElement: HTMLElement | null = null;
+		const abortController = new AbortController();
+		const { signal } = abortController;
 
-		function openMenu() {
-			if (!menuOverlay || !menuButton || !drawerBackdrop) return;
-
-			// Store currently focused element
-			previouslyFocusedElement = document.activeElement as HTMLElement;
-
-			header?.setAttribute('drawer-open', '');
-			menuOverlay.classList.remove('open');
-			menuOverlay.style.display = 'flex';
-			menuOverlay.setAttribute('aria-hidden', 'false');
-			menuOverlay.removeAttribute('inert');
-
-			// Enable all interactive elements
-			const interactiveElements = menuOverlay.querySelectorAll('a, button');
-			interactiveElements.forEach(el => {
-				el.setAttribute('tabindex', '0');
-			});
-
-			if (hideTimeout) {
-				clearTimeout(hideTimeout);
-				hideTimeout = null;
-			}
-			// Force reflow to ensure transition triggers
-			void menuOverlay.offsetWidth;
-			menuOverlay.classList.add('open');
-			drawerBackdrop.classList.add('open');
-			menuButton.setAttribute('aria-label', closeLabel || 'Close menu');
-			menuButton.setAttribute('aria-expanded', 'true');
-			setTimeout(() => {
+		const dialogController = createModalDialogController(menuOverlay, {
+			initialFocus: () => closeButton,
+			onOpen: () => {
+				header?.setAttribute('drawer-open', '');
 				menuButton.setAttribute('open', '');
-			}, 100);
-			document.body.style.overflow = 'hidden'; // Disable scroll
-		}
-		function closeMenu() {
-			if (!menuOverlay || !menuButton || !drawerBackdrop) return;
-			header?.removeAttribute('drawer-open');
-			menuOverlay.classList.remove('open');
-			menuOverlay.setAttribute('aria-hidden', 'true');
-			menuOverlay.setAttribute('inert', '');
-
-			// Disable all interactive elements
-			const interactiveElements = menuOverlay.querySelectorAll('a, button');
-			interactiveElements.forEach(el => {
-				el.setAttribute('tabindex', '-1');
-			});
-
-			drawerBackdrop.classList.remove('open');
-			menuButton.removeAttribute('open');
-			menuButton.setAttribute('aria-expanded', 'false');
-			document.body.style.overflow = ''; // Restore scroll
-			menuButton.setAttribute('aria-label', openLabel || 'Open menu');
-
-			// Restore focus to previously focused element
-			if (previouslyFocusedElement) {
-				previouslyFocusedElement.focus();
-				previouslyFocusedElement = null;
+				menuButton.setAttribute('aria-expanded', 'true');
+				menuButton.setAttribute('aria-label', closeLabel || 'Menua itxi');
+			},
+			onClose: () => {
+				header?.removeAttribute('drawer-open');
+				menuButton.removeAttribute('open');
+				menuButton.setAttribute('aria-expanded', 'false');
+				menuButton.setAttribute('aria-label', openLabel || 'Menua ireki');
 			}
-
-			if (hideTimeout) {
-				clearTimeout(hideTimeout);
-			}
-			hideTimeout = setTimeout(() => {
-				menuOverlay.style.display = 'none';
-				hideTimeout = null;
-			}, 400);
-		}
+		});
 
 		function menuToggle() {
-			if (!header) return;
-			if (header.hasAttribute('drawer-open')) {
-				closeMenu();
+			if (dialogController.isOpen()) {
+				dialogController.close();
 			} else {
-				openMenu();
+				dialogController.open(menuButton);
 			}
 		}
 
-		if (menuButtonContainer) {
-			menuButtonContainer.addEventListener('click', menuToggle);
-		} else {
-			menuButton.addEventListener('click', menuToggle);
-		}
+		const triggerTarget = menuButtonContainer ?? menuButton;
+		triggerTarget.addEventListener('click', menuToggle, { signal });
 
-		menuOverlay.addEventListener('click', e => {
-			if (e.target === menuOverlay) closeMenu();
-		});
-		drawerBackdrop.addEventListener('click', closeMenu);
-
-		// close menu on ESC key
-		document.addEventListener('keydown', e => {
-			if (e.key === 'Escape' && menuOverlay.classList.contains('open')) {
-				closeMenu();
-			}
-		});
+		closeButton?.addEventListener(
+			'click',
+			() => {
+				dialogController.close();
+			},
+			{ signal }
+		);
 
 		// Accordion functionality for mobile menu
-		const toggleButtons = document.querySelectorAll('.drawer-menu-toggle');
+		const toggleButtons = menuOverlay.querySelectorAll('.drawer-menu-toggle');
 		toggleButtons.forEach(button => {
-			button.addEventListener('click', event => {
-				const e = event as MouseEvent;
-				e.preventDefault();
-				const parent = button.closest('.drawer-menu-item.has-submenu');
-				const submenu = button.nextElementSibling;
-				const isExpanded = button.getAttribute('aria-expanded') === 'true';
+			button.addEventListener(
+				'click',
+				event => {
+					event.preventDefault();
+					const parent = button.closest('.drawer-menu-item.has-submenu');
+					const submenu = button.nextElementSibling;
+					const isExpanded = button.getAttribute('aria-expanded') === 'true';
+					const nextExpanded = !isExpanded;
 
-				if (parent && submenu) {
-					parent.classList.toggle('expanded');
-					button.setAttribute('aria-expanded', (!isExpanded).toString());
+					if (parent && submenu instanceof HTMLElement) {
+						parent.classList.toggle('expanded', nextExpanded);
+						button.setAttribute('aria-expanded', String(nextExpanded));
+						submenu.hidden = !nextExpanded;
+						submenu.inert = !nextExpanded;
+					}
+				},
+				{ signal }
+			);
 
-					// Enable/disable tab navigation for submenu items
-					const submenuLinks = submenu.querySelectorAll('a');
-					submenuLinks.forEach(link => {
-						link.setAttribute('tabindex', isExpanded ? '-1' : '0');
-					});
-				}
-			});
+			button.addEventListener(
+				'keydown',
+				event => {
+					const e = event as KeyboardEvent;
+					const submenu = button.nextElementSibling;
+					const isExpanded = button.getAttribute('aria-expanded') === 'true';
 
-			// Keyboard navigation for accordion
-			button.addEventListener('keydown', event => {
-				const e = event as KeyboardEvent;
-				const submenu = button.nextElementSibling;
-				const isExpanded = button.getAttribute('aria-expanded') === 'true';
-
-				if (e.key === 'Enter' || e.key === ' ') {
-					e.preventDefault();
-					(button as HTMLElement).click();
-				} else if (e.key === 'ArrowDown' && isExpanded && submenu) {
-					e.preventDefault();
-					const firstLink = submenu.querySelector('a') as HTMLElement;
-					firstLink?.focus();
-				}
-			});
+					if (e.key === 'ArrowDown' && isExpanded && submenu) {
+						e.preventDefault();
+						const firstLink = submenu.querySelector('a') as HTMLElement | null;
+						firstLink?.focus();
+					}
+				},
+				{ signal }
+			);
 		});
 
-		// Trap focus within drawer when open
-		const focusableElements = 'a, button, [tabindex]:not([tabindex="-1"])';
+		cleanupDrawer = () => {
+			abortController.abort();
+			dialogController.destroy();
+		};
+	}
 
-		menuOverlay?.addEventListener('keydown', event => {
-			const e = event as KeyboardEvent;
-			if (e.key !== 'Tab') return;
-
-			const focusables = Array.from(
-				menuOverlay.querySelectorAll(focusableElements)
-			) as HTMLElement[];
-			const firstFocusable = focusables[0];
-			const lastFocusable = focusables[focusables.length - 1];
-
-			if (e.shiftKey && document.activeElement === firstFocusable) {
-				e.preventDefault();
-				lastFocusable?.focus();
-			} else if (!e.shiftKey && document.activeElement === lastFocusable) {
-				e.preventDefault();
-				firstFocusable?.focus();
-			}
-		});
+	document.addEventListener('astro:page-load', initDrawerNav);
+	document.addEventListener('astro:before-swap', () => {
+		cleanupDrawer?.();
+		cleanupDrawer = null;
 	});
 </script>
