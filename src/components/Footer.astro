@@ -248,7 +248,7 @@ const organizationSchema = {
 
 	.footer__link:hover,
 	.footer__link:focus-visible {
-		color: var(--theme-primary-800);
+		color: var(--theme-primary-text);
 		text-decoration: underline;
 	}
 
@@ -291,7 +291,7 @@ const organizationSchema = {
 
 	.footer__nav-link:hover,
 	.footer__nav-link:focus-visible {
-		color: var(--theme-primary-800);
+		color: var(--theme-primary-text);
 		transform: translateX(0.5rem);
 	}
 
@@ -387,7 +387,12 @@ const organizationSchema = {
 
 	.footer__legal-link:hover,
 	.footer__legal-link:focus-visible {
-		color: var(--theme-primary-800);
+		color: var(--theme-primary-300);
+	}
+
+	:global([data-theme='dark']) .footer__legal-link:hover,
+	:global([data-theme='dark']) .footer__legal-link:focus-visible {
+		color: var(--theme-primary-900);
 	}
 
 	/* Responsive Design */
@@ -457,7 +462,7 @@ const organizationSchema = {
 		.footer__nav-link:focus-visible,
 		.footer__social-link:focus-visible,
 		.footer__legal-link:focus-visible {
-			outline: 2px solid var(--theme-primary-800);
+			outline: 2px solid var(--theme-focus-ring);
 			outline-offset: 2px;
 		}
 	}

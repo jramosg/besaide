@@ -18,6 +18,11 @@
 	--theme-primary-container: var(--theme-primary-100);
 	--theme-primary-container-alt: var(--theme-primary-50);
 	--theme-on-primary-container-colorful: var(--theme-primary-900);
+	--theme-primary-text: var(--theme-primary-900);
+	--theme-primary-text-hover: var(--theme-primary-700);
+	--theme-focus-ring: var(--theme-primary);
+	--theme-control-checked-bg: var(--theme-primary-900);
+	--theme-control-checked-fg: var(--theme-on-primary);
 
 	--theme-on-primary: #fff;
 	--theme-container-gradient: linear-gradient(
@@ -55,7 +60,7 @@
 	--theme-on-accent-container: #3a220e;
 
 	/* Theme Success/Green Colors */
-	--theme-success: #2fd36f;
+	--theme-success: #15733b;
 	--theme-success-light: #6ee7a8;
 	--theme-success-dark: #1fa855;
 	--theme-on-success: #fff;
@@ -125,7 +130,7 @@
 
 	/* Form Input Colors */
 	--theme-input-bg: var(--theme-bg);
-	--theme-input-border: var(--theme-outline);
+	--theme-input-border: var(--grey-600);
 	--theme-input-border-hover: var(--theme-primary-300);
 	--theme-input-placeholder: var(--grey-500);
 	--theme-input-focus-ring: rgba(177, 28, 171, 0.15);
@@ -192,6 +197,11 @@
 
 	--theme-on-primary-container: #fff;
 	--theme-on-primary-container-colorful: var(--theme-primary-100);
+	--theme-primary-text: var(--theme-primary-300);
+	--theme-primary-text-hover: var(--theme-primary-200);
+	--theme-focus-ring: var(--theme-primary-300);
+	--theme-control-checked-bg: var(--theme-primary-300);
+	--theme-control-checked-fg: var(--theme-primary-950);
 
 	/* Secondary Colors (Dark) */
 	--theme-on-secondary-container: #fff;
@@ -209,7 +219,7 @@
 
 	/* Form Input Colors (Dark) */
 	--theme-input-bg: hsl(0, 0%, 10%);
-	--theme-input-border: var(--theme-outline);
+	--theme-input-border: var(--grey-500);
 	--theme-input-border-hover: var(--theme-primary-400);
 	--theme-input-placeholder: var(--grey-600);
 	--theme-input-focus-ring: rgba(236, 67, 237, 0.25);

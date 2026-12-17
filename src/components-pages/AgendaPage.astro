@@ -393,7 +393,7 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 		gap: var(--s4);
 		margin-block: var(--s6);
 		padding-block-end: var(--s4);
-		border-block-end: 1px solid var(--theme-primary-900);
+		border-block-end: 1px solid var(--theme-primary-text);
 	}
 
 	.filter-results {
@@ -429,15 +429,15 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 
 	.year-nav-link:focus-visible {
 		opacity: 1;
-		color: var(--theme-primary);
+		color: var(--theme-primary-text);
 		transform: scale(1.05);
-		outline: 2px solid var(--theme-primary);
+		outline: 2px solid var(--theme-focus-ring);
 		outline-offset: 2px;
 	}
 
 	.year-nav-link:hover {
 		opacity: 1;
-		color: var(--theme-primary);
+		color: var(--theme-primary-text);
 		transform: scale(1.05);
 	}
 
@@ -541,7 +541,7 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 	}
 
 	.view-toggle__button:focus-visible {
-		outline: 2px solid var(--theme-primary);
+		outline: 2px solid var(--theme-focus-ring);
 		outline-offset: 2px;
 	}
 
