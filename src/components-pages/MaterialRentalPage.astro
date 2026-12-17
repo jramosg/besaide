@@ -8,7 +8,10 @@ import { getCollection, getEntry, render } from 'astro:content';
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 
-const materialItems = await getCollection('materialRental');
+const [materialItems, materialRentalDesc] = await Promise.all([
+	getCollection('materialRental'),
+	getEntry('materialRentalDesc', 'content' + lang)
+]);
 
 const sortedItems = materialItems.sort((a, b) => {
 	// First sort by availability (available items first)
@@ -21,10 +24,6 @@ const sortedItems = materialItems.sort((a, b) => {
 	return nameA.localeCompare(nameB, lang);
 });
 
-const materialRentalDesc = await getEntry(
-	'materialRentalDesc',
-	'content' + lang
-);
 const materialRentalDescRendered =
 	materialRentalDesc && (await render(materialRentalDesc));
 ---
