@@ -21,6 +21,7 @@ services:
     environment:
       - HOST=0.0.0.0
       - PORT=1234
+      - TRUSTED_PROXY_HEADER=x-real-ip
       - RESEND_API_KEY=${RESEND_API_KEY}
       - RESEND_TO_EMAIL=${RESEND_TO_EMAIL}
       - KEYSTATIC_GITHUB_CLIENT_ID=${KEYSTATIC_GITHUB_CLIENT_ID}
