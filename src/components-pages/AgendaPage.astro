@@ -19,8 +19,6 @@ import CalendarDaysIcon from '@lucide/astro/icons/calendar-days';
 import Input from '@/components/Input.astro';
 import Select, { type SelectOption } from '@/components/Select.astro';
 import PageHeader from '@/components/PageHeader.astro';
-import AgendaCalendar from '@/components/events/AgendaCalendar';
-import '@/styles/calendar.css';
 import { getImage } from 'astro:assets';
 import DefaultImgHorizontal from '@/assets/images/besaide-default-horizontal.png';
 import { eventThumbnailImageOptions } from '@/config/images';
@@ -333,9 +331,24 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 		)}
 	</div>
 
-	<div id="agenda-calendar-view" style="display:none">
-		<AgendaCalendar events={calendarEvents} lang={lang} client:visible />
+	<div
+		id="agenda-calendar-view"
+		style="display:none"
+		data-loading-label={
+			lang === 'eu' ? 'Egutegia kargatzen...' : 'Cargando calendario...'
+		}
+	>
+		<div id="agenda-calendar-root"></div>
 	</div>
+	<script
+		id="agenda-calendar-data"
+		type="application/json"
+		is:inline
+		set:html={JSON.stringify({ events: calendarEvents, lang }).replace(
+			/</g,
+			'\\u003c'
+		)}
+	/>
 </Page>
 
 <style>
@@ -502,6 +515,13 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 		font-size: var(--font-size-lg);
 	}
 
+	.calendar-loading {
+		text-align: center;
+		padding: var(--s8) var(--s4);
+		color: var(--theme-text-secondary);
+		font-size: var(--font-size-base);
+	}
+
 	/* View Toggle Styles */
 	.view-toggle {
 		display: flex;
@@ -619,7 +639,37 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 
 		if (!searchInput || !typeFilter) return;
 
-		const filterEvents = () => {
+		let filterDispatchTimer: number | undefined;
+
+		const dispatchCalendarFilterChange = (
+			searchTerm: string,
+			selectedType: string,
+			immediate: boolean
+		) => {
+			if (filterDispatchTimer !== undefined) {
+				window.clearTimeout(filterDispatchTimer);
+				filterDispatchTimer = undefined;
+			}
+
+			const dispatch = () => {
+				window.dispatchEvent(
+					new CustomEvent('agenda-filter-change', {
+						detail: { searchTerm, selectedType }
+					})
+				);
+			};
+
+			if (immediate) {
+				dispatch();
+			} else {
+				filterDispatchTimer = window.setTimeout(() => {
+					filterDispatchTimer = undefined;
+					dispatch();
+				}, 150);
+			}
+		};
+
+		const filterEvents = (immediateCalendarDispatch: boolean) => {
 			const searchTerm = searchInput.value.toLowerCase().trim();
 			const selectedType = typeFilter.value;
 			let totalVisible = 0;
@@ -685,16 +735,16 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 			}
 
 			// Dispatch event for calendar view
-			window.dispatchEvent(
-				new CustomEvent('agenda-filter-change', {
-					detail: { searchTerm, selectedType }
-				})
+			dispatchCalendarFilterChange(
+				searchTerm,
+				selectedType,
+				immediateCalendarDispatch
 			);
 		};
 
 		// Add event listeners
-		searchInput.addEventListener('input', filterEvents);
-		typeFilter.addEventListener('change', filterEvents);
+		searchInput.addEventListener('input', () => filterEvents(false));
+		typeFilter.addEventListener('change', () => filterEvents(true));
 
 		// View toggle logic
 		const listViewToggle = document.getElementById('view-toggle-list');
@@ -702,15 +752,40 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 		const listView = document.getElementById('agenda-list-view');
 		const yearNavigation = document.getElementById('year-navigation');
 		const calendarView = document.getElementById('agenda-calendar-view');
+		const calendarRoot = document.getElementById('agenda-calendar-root');
+		const calendarDataEl = document.getElementById('agenda-calendar-data');
 
 		if (
 			!listViewToggle ||
 			!calendarViewToggle ||
 			!listView ||
 			!calendarView ||
-			!yearNavigation
+			!yearNavigation ||
+			!calendarRoot ||
+			!calendarDataEl
 		)
 			return;
+
+		let calendarMounted = false;
+		let calendarMounting = false;
+		let disposed = false;
+		let unmountCalendar: (() => void) | null = null;
+
+		const cleanup = () => {
+			disposed = true;
+			if (filterDispatchTimer !== undefined) {
+				window.clearTimeout(filterDispatchTimer);
+				filterDispatchTimer = undefined;
+			}
+			if (unmountCalendar) {
+				unmountCalendar();
+				unmountCalendar = null;
+			}
+			calendarMounted = false;
+			calendarMounting = false;
+		};
+
+		document.addEventListener('astro:before-swap', cleanup, { once: true });
 
 		function showListView() {
 			yearNavigation ? (yearNavigation.style.display = '') : null;
@@ -725,6 +800,51 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 			sessionStorage.setItem('agenda-view', 'list');
 		}
 
+		async function ensureCalendarMounted() {
+			if (
+				calendarMounted ||
+				calendarMounting ||
+				!calendarRoot ||
+				!calendarDataEl
+			)
+				return;
+
+			calendarMounting = true;
+			const loadingLabel =
+				calendarView?.getAttribute('data-loading-label') ||
+				'Egutegia kargatzen...';
+			calendarRoot.innerHTML = `<p class="calendar-loading" role="status">${loadingLabel}</p>`;
+
+			try {
+				const [{ mountAgendaCalendar }, payload] = await Promise.all([
+					import('@/components/events/mountAgendaCalendar'),
+					Promise.resolve(
+						JSON.parse(
+							calendarDataEl.textContent || '{"events":[],"lang":"eu"}'
+						)
+					)
+				]);
+
+				if (disposed) return;
+
+				calendarRoot.textContent = '';
+				unmountCalendar = await mountAgendaCalendar(calendarRoot, payload);
+				if (disposed) {
+					unmountCalendar();
+					unmountCalendar = null;
+					return;
+				}
+				calendarMounted = true;
+				window.dispatchEvent(new CustomEvent('calendar-view-visible'));
+			} catch {
+				if (!disposed) {
+					calendarRoot.textContent = '';
+				}
+			} finally {
+				calendarMounting = false;
+			}
+		}
+
 		function showCalendarView() {
 			yearNavigation ? (yearNavigation.style.display = 'none') : null;
 			listView ? (listView.style.display = 'none') : null;
@@ -737,8 +857,12 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 				: null;
 			sessionStorage.setItem('agenda-view', 'calendar');
 
-			// Notify the calendar to update its size
-			window.dispatchEvent(new CustomEvent('calendar-view-visible'));
+			if (calendarMounted) {
+				// Notify the calendar to update its size
+				window.dispatchEvent(new CustomEvent('calendar-view-visible'));
+			} else {
+				void ensureCalendarMounted();
+			}
 		}
 
 		// Restore previous view from sessionStorage
