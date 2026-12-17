@@ -184,10 +184,7 @@ const organizationSchema = {
 					{t('Lege oharra / Pribatutasun politika')}
 				</a>
 			</nav>
-			<div
-				class="footer__theme-switcher"
-				aria-label={t('themeSwitcher.toggleTheme')}
-			>
+			<div class="footer__theme-switcher">
 				<ThemeSwitcher />
 			</div>
 		</Container>
@@ -376,6 +373,11 @@ const organizationSchema = {
 	.footer__theme-switcher :global(.besaide-theme-toggle:hover),
 	.footer__theme-switcher :global(.besaide-theme-toggle:focus-visible) {
 		opacity: 1;
+	}
+
+	.footer__theme-switcher :global(.besaide-theme-toggle:focus-visible) {
+		outline: 2px solid currentColor;
+		outline-offset: 2px;
 	}
 
 	.footer__legal-link {
