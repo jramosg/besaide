@@ -248,6 +248,7 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 		<a
 			href={url.href.replace(`${yearFilter}`, `${previousYear}`)}
 			class="year-nav-link"
+			data-astro-prefetch="false"
 			aria-label={
 				lang === 'eu'
 					? `${previousYear} urtea ikusi`
@@ -267,6 +268,7 @@ const calendarEvents: CalendarEvent[] = events.map(event => {
 		<a
 			href={url.href.replace(`${yearFilter}`, `${nextYear}`)}
 			class="year-nav-link"
+			data-astro-prefetch="false"
 			aria-label={
 				lang === 'eu' ? `${nextYear} urtea ikusi` : `Ver año ${nextYear}`
 			}
