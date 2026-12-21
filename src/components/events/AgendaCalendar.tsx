@@ -1,16 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import type { CalendarEvent } from '@/types/CalendarEvent';
-import type { EventDisplayInfo } from '@fullcalendar/react';
+import type {
+	DayCellInfo,
+	DayHeaderInfo,
+	EventClickInfo,
+	EventDisplayInfo,
+	EventInput,
+	LocaleInput
+} from '@fullcalendar/react';
 import themePlugin from '@fullcalendar/react/themes/classic';
-import '@fullcalendar/react/skeleton.css';
-import '@fullcalendar/react/themes/classic/theme.css';
-import '@fullcalendar/react/themes/classic/palette.css';
 
-// Import base locales
-import euLocale from '@fullcalendar/react/locales/eu';
-import esLocale from '@fullcalendar/react/locales/es';
+export const loadCalendarLocale = async (
+	lang: 'eu' | 'es'
+): Promise<LocaleInput> => {
+	if (lang === 'eu') {
+		const mod = await import('@fullcalendar/react/locales/eu');
+		return mod.default;
+	}
+	const mod = await import('@fullcalendar/react/locales/es');
+	return mod.default;
+};
 
 const euMonthNamesShort = [
 	'Urt.',
@@ -29,9 +40,46 @@ const euMonthNamesShort = [
 
 const euDayNamesShort = ['Ig.', 'Al.', 'Ar.', 'Az.', 'Og.', 'Ol.', 'Lr.'];
 
-interface AgendaCalendarProps {
+export const formatEuTitle = ({
+	date
+}: {
+	date: { month: number; year: number };
+}) => {
+	const month = euMonthNamesShort[date.month];
+	return `${month} ${date.year}`;
+};
+
+export const formatEuDayHeader = (arg: Pick<DayHeaderInfo, 'dow'>) =>
+	euDayNamesShort[arg.dow];
+
+const CALENDAR_PLUGINS = [themePlugin, dayGridPlugin];
+
+const EVENT_TIME_FORMAT = {
+	hour: '2-digit',
+	minute: '2-digit',
+	hour12: false
+} as const;
+
+const HEADER_TOOLBAR = {
+	left: 'prev',
+	center: 'title',
+	right: 'next'
+} as const;
+
+const getDayHeaderClass = (arg: DayHeaderInfo) =>
+	arg.inPopover ? 'fc-popover-header' : 'fc-col-header-cell';
+
+const handleEventClick = (info: EventClickInfo) => {
+	info.jsEvent.preventDefault();
+	if (info.event.url) {
+		window.location.href = info.event.url;
+	}
+};
+
+export interface AgendaCalendarProps {
 	events: CalendarEvent[];
 	lang: 'eu' | 'es';
+	initialLocale?: LocaleInput;
 }
 
 const monthNavigationLabels = {
@@ -150,7 +198,7 @@ const addDays = (date: Date, days: number) => {
 
 const isDateOnly = (value?: string) => Boolean(value && !value.includes('T'));
 
-const datesCoveredByEvent = (event: CalendarEvent): string[] => {
+export const datesCoveredByEvent = (event: CalendarEvent): string[] => {
 	const start = new Date(event.start);
 	if (Number.isNaN(start.getTime())) return [];
 
@@ -261,50 +309,137 @@ const renderEventContent = (arg: EventDisplayInfo) => {
 	);
 };
 
-export default function AgendaCalendar({ events, lang }: AgendaCalendarProps) {
+export interface DayTypeData {
+	primary: EventType;
+	secondary: EventType[];
+}
+
+export interface CalendarViewModel {
+	dayDataByDate: Map<string, DayTypeData>;
+	fullCalendarEvents: EventInput[];
+}
+
+export const buildCalendarViewModel = (
+	filteredEvents: CalendarEvent[],
+	expandDates: (event: CalendarEvent) => string[] = datesCoveredByEvent
+): CalendarViewModel => {
+	const typesByDate = new Map<string, Set<EventType>>();
+	const expandedEntries: Array<{ event: CalendarEvent; dateKey: string }> = [];
+
+	for (const event of filteredEvents) {
+		const coveredDates = expandDates(event);
+
+		for (const dateKey of coveredDates) {
+			let types = typesByDate.get(dateKey);
+			if (!types) {
+				types = new Set();
+				typesByDate.set(dateKey, types);
+			}
+			types.add(event.type);
+		}
+
+		if (coveredDates.length <= 1) {
+			const dateKey =
+				coveredDates[0] ??
+				(!event.start.includes('T')
+					? event.start
+					: toDateKey(new Date(event.start)));
+			expandedEntries.push({ event, dateKey });
+		} else {
+			coveredDates.forEach((dateKey, index) => {
+				expandedEntries.push({
+					event: {
+						...event,
+						id: `${event.id}-${index}-${dateKey}`,
+						start: dateKey,
+						end: undefined
+					},
+					dateKey
+				});
+			});
+		}
+	}
+
+	const dayDataByDate = new Map<string, DayTypeData>();
+	for (const [dateKey, types] of typesByDate) {
+		const sorted = Array.from(types).sort(
+			(a, b) => getPriorityScore(a) - getPriorityScore(b)
+		);
+		dayDataByDate.set(dateKey, {
+			primary: sorted[0],
+			secondary: sorted.slice(1)
+		});
+	}
+
+	const fullCalendarEvents: EventInput[] = expandedEntries.map(
+		({ event, dateKey }) => {
+			const dayData = dayDataByDate.get(dateKey);
+			const allTypesOnDay = dayData
+				? [dayData.primary, ...dayData.secondary]
+				: [];
+
+			return {
+				id: event.id,
+				title: event.title,
+				start: event.start,
+				end: event.end,
+				url: event.url,
+				extendedProps: {
+					type: event.type,
+					secondaryTypes: allTypesOnDay.filter(t => t !== event.type)
+				},
+				className: [
+					'fc-event',
+					`fc-event--${event.type}`,
+					...(event.isPast ? ['fc-event--past'] : [])
+				].join(' '),
+				display: event.end && event.start !== event.end ? 'block' : 'auto'
+			};
+		}
+	);
+
+	return { dayDataByDate, fullCalendarEvents };
+};
+
+export const shouldApplyInitialFilters = (
+	searchTerm: string,
+	selectedType: string
+): boolean =>
+	searchTerm.trim() !== '' || (selectedType !== '' && selectedType !== 'every');
+
+export default function AgendaCalendar({
+	events,
+	lang,
+	initialLocale
+}: AgendaCalendarProps) {
 	const [filteredEvents, setFilteredEvents] = useState(events);
+	const [localeData, setLocaleData] = useState<LocaleInput | null>(
+		initialLocale ?? null
+	);
 	const navLabels = monthNavigationLabels[lang];
 
-	const dayDataByDate = useMemo(() => {
-		const map = new Map<string, Set<EventType>>();
-
-		for (const event of filteredEvents) {
-			for (const dateKey of datesCoveredByEvent(event)) {
-				if (!map.has(dateKey)) map.set(dateKey, new Set());
-				map.get(dateKey)!.add(event.type);
-			}
+	useEffect(() => {
+		if (initialLocale && initialLocale.code === lang) {
+			setLocaleData(initialLocale);
+			return;
 		}
 
-		const result = new Map<
-			string,
-			{ primary: EventType; secondary: EventType[] }
-		>();
-		for (const [dateKey, types] of map) {
-			const sorted = Array.from(types).sort(
-				(a, b) => getPriorityScore(a) - getPriorityScore(b)
-			);
-			result.set(dateKey, { primary: sorted[0], secondary: sorted.slice(1) });
-		}
-
-		return result;
-	}, [filteredEvents]);
-
-	const calendarDisplayEvents = useMemo(() => {
-		return filteredEvents.flatMap(event => {
-			const coveredDates = datesCoveredByEvent(event);
-
-			if (coveredDates.length <= 1) {
-				return [event];
+		let cancelled = false;
+		void loadCalendarLocale(lang).then(loaded => {
+			if (!cancelled) {
+				setLocaleData(loaded);
 			}
-
-			return coveredDates.map((dateKey, index) => ({
-				...event,
-				id: `${event.id}-${index}-${dateKey}`,
-				start: dateKey,
-				end: undefined
-			}));
 		});
-	}, [filteredEvents]);
+
+		return () => {
+			cancelled = true;
+		};
+	}, [lang, initialLocale]);
+
+	const { dayDataByDate, fullCalendarEvents } = useMemo(
+		() => buildCalendarViewModel(filteredEvents),
+		[filteredEvents]
+	);
 
 	// Listen for calendar view becoming visible
 	useEffect(() => {
@@ -333,10 +468,11 @@ export default function AgendaCalendar({ events, lang }: AgendaCalendarProps) {
 			searchTerm: string;
 			selectedType: string;
 		}) => {
+			const normalizedSearch = searchTerm.trim().toLowerCase();
 			const filtered = events.filter(evt => {
 				const matchesSearch =
-					!searchTerm ||
-					evt.title.toLowerCase().includes(searchTerm.toLowerCase());
+					!normalizedSearch ||
+					evt.title.toLowerCase().includes(normalizedSearch);
 				const matchesType =
 					!selectedType ||
 					selectedType === 'every' ||
@@ -351,14 +487,19 @@ export default function AgendaCalendar({ events, lang }: AgendaCalendarProps) {
 		const handleFilterChange = (event: CustomEvent) =>
 			applyFilters(event.detail);
 
-		// Filters may have changed before the hidden calendar was hydrated.
-		applyFilters({
-			searchTerm:
-				document.querySelector<HTMLInputElement>('#event-search')?.value ?? '',
-			selectedType:
-				document.querySelector<HTMLSelectElement>('#event-type-filter')
-					?.value ?? 'every'
-		});
+		// Filters may have changed before the calendar was mounted.
+		const initialSearchTerm =
+			document.querySelector<HTMLInputElement>('#event-search')?.value ?? '';
+		const initialSelectedType =
+			document.querySelector<HTMLSelectElement>('#event-type-filter')?.value ??
+			'every';
+
+		if (shouldApplyInitialFilters(initialSearchTerm, initialSelectedType)) {
+			applyFilters({
+				searchTerm: initialSearchTerm,
+				selectedType: initialSelectedType
+			});
+		}
 
 		window.addEventListener(
 			'agenda-filter-change',
@@ -373,120 +514,88 @@ export default function AgendaCalendar({ events, lang }: AgendaCalendarProps) {
 		};
 	}, [events]);
 
+	const initialDate = useMemo(() => new Date(), []);
+	const locales = useMemo(() => (localeData ? [localeData] : []), [localeData]);
+	const titleFormat = useMemo(
+		() => (lang === 'eu' ? formatEuTitle : undefined),
+		[lang]
+	);
+	const dayHeaderContent = useMemo(
+		() => (lang === 'eu' ? formatEuDayHeader : undefined),
+		[lang]
+	);
+	const dayCellClass = useCallback(
+		(arg: DayCellInfo) => {
+			const data = dayDataByDate.get(toDateKey(arg.date));
+			return [
+				'fc-daygrid-day',
+				arg.isOther ? 'fc-day-other' : '',
+				arg.isToday ? 'fc-day-today' : '',
+				data ? `fc-day--type-${data.primary}` : ''
+			]
+				.filter(Boolean)
+				.join(' ');
+		},
+		[dayDataByDate]
+	);
+	const buttons = useMemo(
+		() => ({
+			prev: {
+				text: navLabels.prev,
+				display: 'icon-text' as const,
+				className: 'fc-prev-button'
+			},
+			next: {
+				text: navLabels.next,
+				display: 'text-icon' as const,
+				className: 'fc-next-button'
+			}
+		}),
+		[navLabels]
+	);
+
 	const labels = EVENT_TYPE_LABELS[lang];
 
 	return (
 		<div className="fc-calendar-layout">
 			<div className="fc-calendar-main">
-				<FullCalendar
-					key={lang}
-					plugins={[themePlugin, dayGridPlugin]}
-					className="fc"
-					tableHeaderClass="fc-calendar-table-header"
-					tableBodyClass="fc-calendar-table-body"
-					headerToolbarClass="fc-header-toolbar"
-					toolbarClass="fc-toolbar"
-					toolbarTitleClass="fc-toolbar-title"
-					buttonClass="fc-button"
-					initialView="dayGridMonth"
-					initialDate={new Date()}
-					locales={[euLocale, esLocale]}
-					locale={lang}
-					titleFormat={
-						lang === 'eu'
-							? ({ date }) => {
-									const month = euMonthNamesShort[date.month];
-									return `${month} ${date.year}`;
-								}
-							: undefined
-					}
-					dayHeaderClass={arg =>
-						arg.inPopover ? 'fc-popover-header' : 'fc-col-header-cell'
-					}
-					dayHeaderInnerClass="fc-col-header-cell-cushion"
-					popoverClass="fc-popover"
-					popoverCloseClass="fc-popover-close"
-					dayHeaderContent={
-						lang === 'eu'
-							? arg => {
-									return euDayNamesShort[arg.dow];
-								}
-							: undefined
-					}
-					height="auto"
-					dayMaxEvents={3}
-					dayCellClass={arg => {
-						const data = dayDataByDate.get(toDateKey(arg.date));
-						return [
-							'fc-daygrid-day',
-							arg.isOther ? 'fc-day-other' : '',
-							arg.isToday ? 'fc-day-today' : '',
-							data ? `fc-day--type-${data.primary}` : ''
-						]
-							.filter(Boolean)
-							.join(' ');
-					}}
-					dayCellInnerClass="fc-daygrid-day-frame"
-					dayCellTopInnerClass="fc-daygrid-day-number"
-					eventTimeFormat={{
-						hour: '2-digit',
-						minute: '2-digit',
-						hour12: false
-					}}
-					displayEventTime={true}
-					displayEventEnd={false}
-					eventContent={renderEventContent}
-					events={calendarDisplayEvents.map(event => ({
-						id: event.id,
-						title: event.title,
-						start: event.start,
-						end: event.end,
-						url: event.url,
-						extendedProps: (() => {
-							const dateKey = !event.start.includes('T')
-								? event.start
-								: toDateKey(new Date(event.start));
-							const dayData = dayDataByDate.get(dateKey);
-							const allTypesOnDay = dayData
-								? [dayData.primary, ...dayData.secondary]
-								: [];
-							return {
-								type: event.type,
-								secondaryTypes: allTypesOnDay.filter(t => t !== event.type)
-							};
-						})(),
-						className: [
-							`fc-event`,
-							`fc-event--${event.type}`,
-							...(event.isPast ? ['fc-event--past'] : [])
-						].join(' '),
-						display: event.end && event.start !== event.end ? 'block' : 'auto'
-					}))}
-					eventClick={info => {
-						info.jsEvent.preventDefault();
-						if (info.event.url) {
-							window.location.href = info.event.url;
-						}
-					}}
-					defaultAllDay={true}
-					buttons={{
-						prev: {
-							text: navLabels.prev,
-							display: 'icon-text',
-							className: 'fc-prev-button'
-						},
-						next: {
-							text: navLabels.next,
-							display: 'text-icon',
-							className: 'fc-next-button'
-						}
-					}}
-					headerToolbar={{
-						left: 'prev',
-						center: 'title',
-						right: 'next'
-					}}
-				/>
+				{localeData ? (
+					<FullCalendar
+						key={lang}
+						plugins={CALENDAR_PLUGINS}
+						className="fc"
+						tableHeaderClass="fc-calendar-table-header"
+						tableBodyClass="fc-calendar-table-body"
+						headerToolbarClass="fc-header-toolbar"
+						toolbarClass="fc-toolbar"
+						toolbarTitleClass="fc-toolbar-title"
+						buttonClass="fc-button"
+						initialView="dayGridMonth"
+						initialDate={initialDate}
+						locales={locales}
+						locale={lang}
+						titleFormat={titleFormat}
+						dayHeaderClass={getDayHeaderClass}
+						dayHeaderInnerClass="fc-col-header-cell-cushion"
+						popoverClass="fc-popover"
+						popoverCloseClass="fc-popover-close"
+						dayHeaderContent={dayHeaderContent}
+						height="auto"
+						dayMaxEvents={3}
+						dayCellClass={dayCellClass}
+						dayCellInnerClass="fc-daygrid-day-frame"
+						dayCellTopInnerClass="fc-daygrid-day-number"
+						eventTimeFormat={EVENT_TIME_FORMAT}
+						displayEventTime={true}
+						displayEventEnd={false}
+						eventContent={renderEventContent}
+						events={fullCalendarEvents}
+						eventClick={handleEventClick}
+						defaultAllDay={true}
+						buttons={buttons}
+						headerToolbar={HEADER_TOOLBAR}
+					/>
+				) : null}
 			</div>
 			<ul className="fc-legend">
 				{LEGEND_ORDER.map(type => (
