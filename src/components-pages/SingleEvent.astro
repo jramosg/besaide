@@ -71,41 +71,37 @@ const eventLocation =
 	event.data.meetingPoint?.trim() ||
 	'Arrasate';
 
-const descriptionEntry = await getEntry(
-	'eventsMarkdown',
-	event.id + '/description' + lang
-);
+const [
+	descriptionEntry,
+	extraInfoEntry,
+	priceDescriptionEntry,
+	inscriptionEntry
+] = await Promise.all([
+	getEntry('eventsMarkdown', event.id + '/description' + lang),
+	getEntry('eventsMarkdown', event.id + '/extrainfo' + lang),
+	getEntry('eventsMarkdown', event.id + '/pricedescription' + lang),
+	getEntry('eventsMarkdown', event.id + '/inscription' + lang)
+]);
 
-const { Content: DescriptionContent } = descriptionEntry
-	? await render(descriptionEntry)
-	: { Content: null };
-
-const extraInfoEntry = await getEntry(
-	'eventsMarkdown',
-	event.id + '/extrainfo' + lang
-);
-
-const { Content: ExtraInfoContent } = extraInfoEntry
-	? await render(extraInfoEntry)
-	: { Content: null };
-
-const priceDescriptionEntry = await getEntry(
-	'eventsMarkdown',
-	event.id + '/pricedescription' + lang
-);
-
-const { Content: PriceDescriptionContent } = priceDescriptionEntry
-	? await render(priceDescriptionEntry)
-	: { Content: null };
-
-const inscriptionEntry = await getEntry(
-	'eventsMarkdown',
-	event.id + '/inscription' + lang
-);
-
-const { Content: InscriptionContent } = inscriptionEntry
-	? await render(inscriptionEntry)
-	: { Content: null };
+const [
+	{ Content: DescriptionContent },
+	{ Content: ExtraInfoContent },
+	{ Content: PriceDescriptionContent },
+	{ Content: InscriptionContent }
+] = await Promise.all([
+	descriptionEntry?.body
+		? render(descriptionEntry)
+		: Promise.resolve({ Content: null }),
+	extraInfoEntry?.body
+		? render(extraInfoEntry)
+		: Promise.resolve({ Content: null }),
+	priceDescriptionEntry?.body
+		? render(priceDescriptionEntry)
+		: Promise.resolve({ Content: null }),
+	inscriptionEntry?.body
+		? render(inscriptionEntry)
+		: Promise.resolve({ Content: null })
+]);
 
 const img = event.data.image || DefaultImgHorizontal;
 
