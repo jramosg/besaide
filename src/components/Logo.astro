@@ -1,8 +1,23 @@
 ---
-import LogoBesaide from '@/assets/logo-besaide-morea.svg';
+import logoUrl from '@/assets/logo-besaide-morea.svg?url';
+
+interface Props {
+	alt?: string;
+	loading?: 'eager' | 'lazy';
+}
+
+const { alt = 'Besaide Mendi Elkartea', loading = 'eager' } = Astro.props;
 ---
 
-<LogoBesaide class="besaide-logo" width={136} height={43} />
+<img
+	src={logoUrl}
+	class="besaide-logo"
+	width={136}
+	height={43}
+	alt={alt}
+	decoding="async"
+	loading={loading}
+/>
 
 <style>
 	.besaide-logo {
