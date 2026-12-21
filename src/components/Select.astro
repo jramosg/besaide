@@ -104,14 +104,17 @@ const selectedOption = options.find(opt => opt.value === defaultValue);
 	}
 
 	.select-trigger:focus {
-		outline: none;
-		border-color: var(--theme-primary);
+		border-color: var(--theme-focus-ring);
 		box-shadow: 0 0 0 3px var(--theme-input-focus-ring);
 		background-color: var(--theme-bg);
 	}
 
+	.select-trigger:focus:not(:focus-visible) {
+		outline: none;
+	}
+
 	.select-trigger[aria-expanded='true'] {
-		border-color: var(--theme-primary);
+		border-color: var(--theme-focus-ring);
 	}
 
 	.select-trigger[aria-expanded='true'] .select-icon {
@@ -127,7 +130,7 @@ const selectedOption = options.find(opt => opt.value === defaultValue);
 
 	.select-value:empty::before,
 	.select-trigger:not([data-has-value]) .select-value {
-		color: var(--theme-primary-900);
+		color: var(--theme-primary-text);
 	}
 
 	.select-icon {
@@ -140,7 +143,7 @@ const selectedOption = options.find(opt => opt.value === defaultValue);
 	}
 
 	.select-trigger:focus .select-icon {
-		color: var(--theme-primary);
+		color: var(--theme-primary-text);
 	}
 
 	.select-content {
@@ -212,7 +215,7 @@ const selectedOption = options.find(opt => opt.value === defaultValue);
 
 	.select-item[aria-selected='true'] .select-item-indicator {
 		opacity: 1;
-		color: var(--theme-primary);
+		color: var(--theme-primary-text);
 	}
 </style>
 
