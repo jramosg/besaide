@@ -13,13 +13,11 @@ const SAME_ORIGIN_POST_PATHS = [
 	'/api/membership',
 	'/_actions/'
 ];
-const ALLOWED_ORIGIN_HOSTS = new Set([
-	'besaide.eus',
-	'www.besaide.eus',
-	'localhost',
-	'127.0.0.1',
-	'::1'
+const ALLOWED_ORIGINS = new Set([
+	'https://besaide.eus',
+	'https://www.besaide.eus'
 ]);
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 // Periodic cleanup to prevent memory leaks
 // Remove IPs with no recent activity
@@ -38,24 +36,65 @@ setInterval(() => {
 const matchesPath = (pathname: string, paths: string[]) =>
 	paths.some(path => pathname === path || pathname.startsWith(path));
 
-const getHeaderHost = (headerValue: string | null) => {
+export const getHeaderOrigin = (headerValue: string | null) => {
 	if (!headerValue) return null;
 
 	try {
-		return new URL(headerValue).hostname;
+		const parsed = new URL(headerValue);
+		if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+			return null;
+		}
+		return parsed.origin === 'null' ? null : parsed.origin;
 	} catch {
 		return null;
 	}
 };
 
-const isAllowedRequestOrigin = (request: Request, requestHost: string) => {
-	const originHost = getHeaderHost(request.headers.get('origin'));
-	const refererHost = getHeaderHost(request.headers.get('referer'));
-	const allowedHosts = new Set([...ALLOWED_ORIGIN_HOSTS, requestHost]);
+const isLoopbackOrigin = (origin: string) => {
+	try {
+		const parsed = new URL(origin);
+		return (
+			(parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+			LOOPBACK_HOSTS.has(parsed.hostname)
+		);
+	} catch {
+		return false;
+	}
+};
 
+const isAllowedOrigin = (
+	origin: string,
+	allowedOrigins: ReadonlySet<string>,
+	isDev: boolean
+) => allowedOrigins.has(origin) || (isDev && isLoopbackOrigin(origin));
+
+export const isAllowedRequestOrigin = (
+	request: Request,
+	requestOrigin: string,
+	isDev = import.meta.env.DEV
+) => {
+	const allowedOrigins = new Set(ALLOWED_ORIGINS);
+	const normalizedRequestOrigin = getHeaderOrigin(requestOrigin);
+	if (
+		normalizedRequestOrigin &&
+		isAllowedOrigin(normalizedRequestOrigin, ALLOWED_ORIGINS, isDev)
+	) {
+		allowedOrigins.add(normalizedRequestOrigin);
+	}
+
+	const rawOrigin = request.headers.get('origin');
+	if (rawOrigin !== null) {
+		const parsedOrigin = getHeaderOrigin(rawOrigin);
+		return (
+			parsedOrigin !== null &&
+			isAllowedOrigin(parsedOrigin, allowedOrigins, isDev)
+		);
+	}
+
+	const refererOrigin = getHeaderOrigin(request.headers.get('referer'));
 	return (
-		(originHost && allowedHosts.has(originHost)) ||
-		(refererHost && allowedHosts.has(refererHost))
+		refererOrigin !== null &&
+		isAllowedOrigin(refererOrigin, allowedOrigins, isDev)
 	);
 };
 
@@ -65,7 +104,7 @@ export const onRequest = defineMiddleware((context, next) => {
 	if (
 		context.request.method === 'POST' &&
 		matchesPath(pathname, SAME_ORIGIN_POST_PATHS) &&
-		!isAllowedRequestOrigin(context.request, context.url.hostname)
+		!isAllowedRequestOrigin(context.request, context.url.origin)
 	) {
 		return new Response('Forbidden', {
 			status: 403,
