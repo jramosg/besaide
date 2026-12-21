@@ -3,11 +3,22 @@ import type { APIRoute } from 'astro';
 import { membershipFormSchema } from '@/schemas/membershipForm';
 import { sendMembershipEmail } from '@/services/email';
 import { checkFormSpam } from '@/utils/formSpam';
+import {
+	createPayloadTooLargeResponse,
+	MAX_FORM_BODY_BYTES,
+	readJsonWithLimit
+} from '@/utils/requestBodyLimit';
 
 export const prerender = false;
 
 export const POST: APIRoute = async ({ request }) => {
-	const payload = await request.json().catch(() => null);
+	const bodyResult = await readJsonWithLimit(request, MAX_FORM_BODY_BYTES);
+
+	if (!bodyResult.ok && bodyResult.status === 413) {
+		return createPayloadTooLargeResponse();
+	}
+
+	const payload = bodyResult.ok ? bodyResult.data : null;
 	const parsed = membershipFormSchema.safeParse(payload);
 
 	if (!parsed.success) {

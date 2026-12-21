@@ -135,4 +135,38 @@ describe('checkFormSpam', () => {
 			})
 		).toEqual({ ok: true });
 	});
+
+	it('rejects whitespace-padded names exceeding raw length limit', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(now);
+
+		expect(
+			checkFormSpam({
+				...validData(),
+				name: `${' '.repeat(100)}Ane${' '.repeat(100)}`
+			})
+		).toEqual({ ok: false, reason: 'low-quality-content' });
+	});
+
+	it('rejects messages exceeding raw length limit', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(now);
+
+		expect(
+			checkFormSpam({
+				...validData(),
+				message: 'Kaixo besaide taldea! '.repeat(100)
+			})
+		).toEqual({ ok: false, reason: 'low-quality-content' });
+	});
+
+	it('accepts valid surnames up to 120 characters', () => {
+		vi.spyOn(Date, 'now').mockReturnValue(now);
+
+		const longSurname = 'Etxebarria Agirre '.repeat(6).trim(); // 107 chars
+		expect(
+			checkFormSpam({
+				...validData(),
+				surnames: longSurname
+			})
+		).toEqual({ ok: true });
+	});
 });
