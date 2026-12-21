@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ProcessedEvent } from '@/types/Events';
+import { doesEventOverlapRange, type DateRange } from './homeAgenda';
 import { slugify } from './string';
 
 // Extract common logic for processing events into a helper function
@@ -33,16 +34,28 @@ export const processEvent = async (
 export const sortedAndFilteredEvents = async (
 	agendaSection: string = 'agenda',
 	today: Date = new Date(),
-	{ yearFilter }: { yearFilter?: number } = {}
+	{
+		yearFilter,
+		dateRange
+	}: {
+		yearFilter?: number;
+		dateRange?: DateRange;
+	} = {}
 ): Promise<ProcessedEvent[]> => {
 	// load collection
 	const allEvents = await getCollection('events');
 	const processedEvents: ProcessedEvent[] = [];
 
 	for (const entry of allEvents) {
-		// Filter by language
-
+		// Filter by year when requested
 		if (yearFilter && entry.data.date.getFullYear() !== yearFilter) {
+			continue;
+		}
+		// Filter by overlapping date range when requested
+		if (
+			dateRange &&
+			!doesEventOverlapRange(entry.data.date, entry.data.endDate, dateRange)
+		) {
 			continue;
 		}
 		// Add isPast and slug
