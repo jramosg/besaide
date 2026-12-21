@@ -226,7 +226,7 @@ const selectedOption = options.find(opt => opt.value === defaultValue);
 		private items: NodeListOf<HTMLElement>;
 		private isOpen = false;
 
-		constructor(container: HTMLElement) {
+		constructor(container: HTMLElement, signal: AbortSignal) {
 			this.container = container;
 			this.trigger = container.querySelector('[data-select-trigger]')!;
 			this.content = container.querySelector('[data-select-content]')!;
@@ -234,10 +234,10 @@ const selectedOption = options.find(opt => opt.value === defaultValue);
 			this.valueDisplay = container.querySelector('[data-select-value]')!;
 			this.items = container.querySelectorAll('[data-select-item]');
 
-			this.init();
+			this.init(signal);
 		}
 
-		private init() {
+		private init(signal: AbortSignal) {
 			this.trigger.addEventListener('click', () => this.toggle());
 
 			this.items.forEach(item => {
@@ -247,11 +247,15 @@ const selectedOption = options.find(opt => opt.value === defaultValue);
 			});
 
 			// Close on outside click
-			document.addEventListener('click', e => {
-				if (!this.container.contains(e.target as Node)) {
-					this.close();
-				}
-			});
+			document.addEventListener(
+				'click',
+				e => {
+					if (!this.container.contains(e.target as Node)) {
+						this.close();
+					}
+				},
+				{ signal }
+			);
 
 			// Keyboard navigation
 			this.trigger.addEventListener('keydown', e =>
@@ -259,12 +263,16 @@ const selectedOption = options.find(opt => opt.value === defaultValue);
 			);
 
 			// Close on escape
-			document.addEventListener('keydown', e => {
-				if (e.key === 'Escape' && this.isOpen) {
-					this.close();
-					this.trigger.focus();
-				}
-			});
+			document.addEventListener(
+				'keydown',
+				e => {
+					if (e.key === 'Escape' && this.isOpen) {
+						this.close();
+						this.trigger.focus();
+					}
+				},
+				{ signal }
+			);
 		}
 
 		private toggle() {
@@ -353,10 +361,27 @@ const selectedOption = options.find(opt => opt.value === defaultValue);
 		}
 	}
 
+	let selectController: AbortController | null = null;
+
+	function cleanupSelects() {
+		selectController?.abort();
+		selectController = null;
+	}
+
+	document.addEventListener('astro:before-swap', cleanupSelects);
+
 	// Initialize all select components
 	document.addEventListener('astro:page-load', () => {
-		document.querySelectorAll('[data-select-id]').forEach(container => {
-			new CustomSelect(container as HTMLElement);
+		cleanupSelects();
+
+		const containers = document.querySelectorAll('[data-select-id]');
+		if (containers.length === 0) return;
+
+		selectController = new AbortController();
+		const { signal } = selectController;
+
+		containers.forEach(container => {
+			new CustomSelect(container as HTMLElement, signal);
 		});
 	});
 </script>
