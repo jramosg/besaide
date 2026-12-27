@@ -20,8 +20,10 @@ export async function GET(context: APIContext) {
 	);
 
 	// Get all collections
-	const news = await getCollection('news');
-	const events = await getCollection('events');
+	const [news, events] = await Promise.all([
+		getCollection('news'),
+		getCollection('events')
+	]);
 
 	// Generate URLs for all content
 	const urls: SitemapUrl[] = [];

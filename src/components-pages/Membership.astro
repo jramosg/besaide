@@ -15,22 +15,19 @@ const url = Astro.url;
 const lang = getLangFromUrl(url);
 const t = useTranslations(lang);
 
-const membership = await getEntry('membership', 'membership');
+const [membership, federation, federationContentEntry] = await Promise.all([
+	getEntry('membership', 'membership'),
+	getEntry('federation', 'federation'),
+	getEntry('federationContent', 'content' + lang)
+]);
 
 if (!membership) {
 	throw new Error('Membership content not found');
 }
 
-const federation = await getEntry('federation', 'federation');
-
 if (!federation) {
 	throw new Error('Federation content not found');
 }
-
-const federationContentEntry = await getEntry(
-	'federationContent',
-	'content' + lang
-);
 
 if (!federationContentEntry) {
 	throw new Error('Federation content not found in lang ' + lang);

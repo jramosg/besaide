@@ -11,9 +11,10 @@ import { getEntry, render } from 'astro:content';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
-const entry = await getEntry('history', 'content' + lang);
-
-const besaideFunctioning = await getEntry('functioning', 'funtzionamendua');
+const [entry, besaideFunctioning] = await Promise.all([
+	getEntry('history', 'content' + lang),
+	getEntry('functioning', 'funtzionamendua')
+]);
 
 if (!entry) {
 	throw new Error(`Content not found for history content ${lang}`);

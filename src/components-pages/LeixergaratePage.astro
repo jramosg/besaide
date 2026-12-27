@@ -15,7 +15,10 @@ import LocationIcon from '@/assets/icons/location.svg';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
-const entry = await getEntry('leixergarateAterpea', 'leixergarate-aterpea');
+const [entry, termsContentEntry] = await Promise.all([
+	getEntry('leixergarateAterpea', 'leixergarate-aterpea'),
+	getEntry('leixergarateAterpeaTerms', 'terms' + lang)
+]);
 
 const images = import.meta.glob<{ default: ImageMetadata }>(
 	'/src/assets/images/leixegarate-aterpea/*.webp'
@@ -24,11 +27,6 @@ const images = import.meta.glob<{ default: ImageMetadata }>(
 if (!entry) {
 	throw new Error(`Content not found for leixergarateAterpea content ${lang}`);
 }
-
-const termsContentEntry = await getEntry(
-	'leixergarateAterpeaTerms',
-	'terms' + lang
-);
 
 const termsRender = termsContentEntry && (await render(termsContentEntry));
 
