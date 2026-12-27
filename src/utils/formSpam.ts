@@ -1,6 +1,10 @@
 const minimumCompletionMs = 3500;
 const maximumAgeMs = 1000 * 60 * 60 * 3;
 
+export const MAX_NAME_LENGTH = 80;
+export const MAX_SURNAMES_LENGTH = 120;
+export const MAX_MESSAGE_LENGTH = 2000;
+
 type SpamCheckResult =
 	| {
 			ok: true;
@@ -33,7 +37,11 @@ const hasUrl = (value: string) =>
 		value
 	);
 
-export const isLowQualityText = (value: string) => {
+export const isLowQualityText = (
+	value: string,
+	maxLength = MAX_MESSAGE_LENGTH
+) => {
+	if (value.length > maxLength) return true;
 	const text = normalize(value);
 	return (
 		text.length < 10 ||
@@ -43,10 +51,14 @@ export const isLowQualityText = (value: string) => {
 	);
 };
 
-export const isSuspiciousName = (value: string) => {
+export const isSuspiciousName = (
+	value: string,
+	maxLength = MAX_NAME_LENGTH
+) => {
+	if (value.length > maxLength) return true;
 	const text = normalize(value);
 	return (
-		text.length > 80 ||
+		text.length > maxLength ||
 		hasMostlyConsonants(text) ||
 		hasLongConsonantRun(text) ||
 		hasRepeatedCharacters(text) ||
@@ -76,9 +88,9 @@ export const checkFormSpam = (data: ProtectedFormData): SpamCheckResult => {
 	}
 
 	if (
-		isSuspiciousName(data.name) ||
-		(data.surnames && isSuspiciousName(data.surnames)) ||
-		(data.message && isLowQualityText(data.message))
+		isSuspiciousName(data.name, MAX_NAME_LENGTH) ||
+		(data.surnames && isSuspiciousName(data.surnames, MAX_SURNAMES_LENGTH)) ||
+		(data.message && isLowQualityText(data.message, MAX_MESSAGE_LENGTH))
 	) {
 		return { ok: false, reason: 'low-quality-content' };
 	}

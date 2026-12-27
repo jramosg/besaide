@@ -1,5 +1,11 @@
 import { defineMiddleware } from 'astro:middleware';
 
+import {
+	createPayloadTooLargeResponse,
+	isRequestBodyTooLarge,
+	MAX_FORM_BODY_BYTES
+} from '@/utils/requestBodyLimit';
+
 type RateLimitStore = Map<string, number[]>;
 // In-memory store for rate limiting: IP -> array of timestamps
 const rateLimitStore: RateLimitStore = new Map();
@@ -59,7 +65,7 @@ const isAllowedRequestOrigin = (request: Request, requestHost: string) => {
 	);
 };
 
-export const onRequest = defineMiddleware((context, next) => {
+export const onRequest = defineMiddleware(async (context, next) => {
 	const { pathname } = context.url;
 
 	if (
@@ -73,6 +79,14 @@ export const onRequest = defineMiddleware((context, next) => {
 				'Content-Type': 'text/plain'
 			}
 		});
+	}
+
+	if (
+		context.request.method === 'POST' &&
+		matchesPath(pathname, SAME_ORIGIN_POST_PATHS) &&
+		(await isRequestBodyTooLarge(context.request, MAX_FORM_BODY_BYTES))
+	) {
+		return createPayloadTooLargeResponse();
 	}
 
 	if (matchesPath(pathname, RATE_LIMITED_PATHS)) {
