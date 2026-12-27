@@ -59,7 +59,45 @@ const isAllowedRequestOrigin = (request: Request, requestHost: string) => {
 	);
 };
 
-export const onRequest = defineMiddleware((context, next) => {
+const KEYSTATIC_PATHS = ['/keystatic'];
+
+const KEYSTATIC_CSP_OVERRIDES = new Map<string, string>([
+	['style-src', "'self' 'unsafe-inline' https://fonts.googleapis.com"],
+	['font-src', "'self' https://fonts.gstatic.com"],
+	['connect-src', "'self' https://api.github.com https://github.com"],
+	[
+		'img-src',
+		"'self' data: blob: https://avatars.githubusercontent.com https://raw.githubusercontent.com https://github.com"
+	],
+	['form-action', "'self' https://github.com"]
+]);
+
+const buildKeystaticCsp = (existingCsp: string): string => {
+	const directives = new Map<string, string>();
+	for (const raw of existingCsp.split(';')) {
+		const trimmed = raw.trim();
+		if (!trimmed) continue;
+		const spaceIdx = trimmed.indexOf(' ');
+		if (spaceIdx === -1) {
+			directives.set(trimmed, '');
+		} else {
+			directives.set(
+				trimmed.slice(0, spaceIdx),
+				trimmed.slice(spaceIdx + 1).trim()
+			);
+		}
+	}
+
+	for (const [name, value] of KEYSTATIC_CSP_OVERRIDES) {
+		directives.set(name, value);
+	}
+
+	return Array.from(directives.entries())
+		.map(([name, value]) => (value ? `${name} ${value}` : name))
+		.join('; ');
+};
+
+export const onRequest = defineMiddleware(async (context, next) => {
 	const { pathname } = context.url;
 
 	if (
@@ -102,5 +140,20 @@ export const onRequest = defineMiddleware((context, next) => {
 	}
 
 	// Proceed with the request
-	return next();
+	const response = await next();
+
+	if (matchesPath(pathname, KEYSTATIC_PATHS)) {
+		const existingCsp = response.headers.get('content-security-policy');
+		if (existingCsp) {
+			const headers = new Headers(response.headers);
+			headers.set('content-security-policy', buildKeystaticCsp(existingCsp));
+			return new Response(response.body, {
+				status: response.status,
+				statusText: response.statusText,
+				headers
+			});
+		}
+	}
+
+	return response;
 });

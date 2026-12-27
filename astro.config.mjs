@@ -27,7 +27,21 @@ export default defineConfig({
 				hostname: 'www.besaide.eus',
 				protocol: 'https'
 			}
-		]
+		],
+		csp: {
+			algorithm: 'SHA-256',
+			directives: [
+				"default-src 'self'",
+				"img-src 'self' data: https://tile.openstreetmap.org",
+				"object-src 'none'",
+				"base-uri 'self'",
+				"form-action 'self'",
+				"frame-ancestors 'self'"
+			],
+			styleDirective: {
+				resources: [{ resource: "'unsafe-inline'", kind: 'attribute' }]
+			}
+		}
 	},
 
 	prefetch: {
