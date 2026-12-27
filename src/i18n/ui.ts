@@ -323,7 +323,13 @@ export const ui = {
 		'Kuotak:': 'Cuotas:',
 		Baldintzak: 'Condiciones',
 		Berrikuntzak: 'Novedades',
-		'home.calendar.no-events': 'No hay eventos este mes'
+		'home.calendar.no-events': 'No hay eventos este mes',
+		// Image Gallery / Lightbox
+		'gallery.lightbox-label': 'Visor de imágenes',
+		'gallery.view-image': 'Ver imagen {index}',
+		'gallery.close-lightbox': 'Cerrar visor de imágenes',
+		'gallery.previous-image': 'Imagen anterior',
+		'gallery.next-image': 'Imagen siguiente'
 	},
 	eu: {
 		'switch-language': 'Hizkuntza aldatu',
@@ -565,7 +571,13 @@ export const ui = {
 		postalCodeInvalid: 'Formatua ez da zuzena',
 		'terms.required': 'Baldintzak onartu behar dituzu',
 		loading: 'Bidaltzen...',
-		'home.calendar.no-events': 'Hilabete honetan ez dago irteerarik'
+		'home.calendar.no-events': 'Hilabete honetan ez dago irteerarik',
+		// Image Gallery / Lightbox
+		'gallery.lightbox-label': 'Irudi bisorea',
+		'gallery.view-image': '{index}. irudia ikusi',
+		'gallery.close-lightbox': 'Irudi bisorea itxi',
+		'gallery.previous-image': 'Aurreko irudia',
+		'gallery.next-image': 'Hurrengo irudia'
 	}
 } as const;
 

@@ -5,6 +5,7 @@ import ZoomIn from '@lucide/astro/icons/zoom-in';
 import X from '@lucide/astro/icons/x';
 import ChevronLeft from '@lucide/astro/icons/chevron-left';
 import ChevronRight from '@lucide/astro/icons/chevron-right';
+import { getLangFromUrl, useTranslations } from '@/i18n/utils';
 
 interface Props {
 	images: Record<string, () => Promise<{ default: ImageMetadata }>>;
@@ -12,6 +13,8 @@ interface Props {
 }
 
 const { images, alt = 'Leixagarate Aterpea' } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
 
 // Load all images
 const imageEntries = await Promise.all(
@@ -33,12 +36,16 @@ imageEntries.sort((a, b) => {
 	{imageEntries.map(({ image }, index) => (
 		<div class="gallery__item">
 			<button
+				type="button"
 				class="gallery__button"
 				data-index={index}
 				data-full-src={image.src}
 				data-full-width={image.width}
 				data-full-height={image.height}
-				aria-label={`View image ${index + 1}`}
+				aria-label={t('gallery.view-image').replace(
+					'{index}',
+					String(index + 1)
+				)}
 			>
 				<Image
 					src={image}
@@ -49,7 +56,7 @@ imageEntries.sort((a, b) => {
 					sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
 				/>
 				<div class="gallery__overlay">
-					<ZoomIn size={48} />
+					<ZoomIn size={48} aria-hidden="true" />
 				</div>
 			</button>
 		</div>
@@ -57,31 +64,43 @@ imageEntries.sort((a, b) => {
 </div>
 
 <!-- Lightbox Modal -->
-<div class="lightbox" id="lightbox" aria-hidden="true">
-	<button class="lightbox__close" aria-label="Close lightbox">
-		<X size={32} />
+<dialog class="lightbox" id="lightbox" aria-label={t('gallery.lightbox-label')}>
+	<button
+		type="button"
+		class="lightbox__close"
+		aria-label={t('gallery.close-lightbox')}
+	>
+		<X size={32} aria-hidden="true" />
 	</button>
 
-	<button class="lightbox__prev" aria-label="Previous image">
-		<ChevronLeft size={32} />
+	<button
+		type="button"
+		class="lightbox__prev"
+		aria-label={t('gallery.previous-image')}
+	>
+		<ChevronLeft size={32} aria-hidden="true" />
 	</button>
 
-	<button class="lightbox__next" aria-label="Next image">
-		<ChevronRight size={32} />
+	<button
+		type="button"
+		class="lightbox__next"
+		aria-label={t('gallery.next-image')}
+	>
+		<ChevronRight size={32} aria-hidden="true" />
 	</button>
 
 	<div class="lightbox__content">
 		<Image
 			src={imageEntries[0].image}
-			alt={alt || 'Gallery image'}
+			alt={alt || t('gallery.lightbox-label')}
 			class="lightbox__image"
 			id="lightbox-image"
 			widths={[1200, 1600, 2000]}
 			sizes="90vw"
 		/>
-		<div class="lightbox__counter"></div>
+		<div class="lightbox__counter" aria-live="polite"></div>
 	</div>
-</div>
+</dialog>
 
 <style>
 	.gallery {
@@ -159,23 +178,38 @@ imageEntries.sort((a, b) => {
 	.lightbox {
 		position: fixed;
 		inset: 0;
-		background: rgba(0, 0, 0, 0);
-		z-index: 1000;
+		width: 100vw;
+		height: 100dvh;
+		max-width: 100vw;
+		max-height: 100dvh;
+		margin: 0;
+		padding: 0;
+		border: none;
+		background: transparent;
+		opacity: 0;
+		transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
+	.lightbox[open] {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		opacity: 0;
-		visibility: hidden;
-		transition:
-			background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-			opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-			visibility 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+		opacity: 1;
 	}
 
-	.lightbox[aria-hidden='false'] {
+	.lightbox::backdrop {
 		background: rgba(0, 0, 0, 0.95);
 		opacity: 1;
-		visibility: visible;
+		transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+
+	@starting-style {
+		.lightbox[open] {
+			opacity: 0;
+		}
+		.lightbox[open]::backdrop {
+			opacity: 0;
+		}
 	}
 
 	.lightbox__content {
@@ -186,16 +220,18 @@ imageEntries.sort((a, b) => {
 		flex-direction: column;
 		align-items: center;
 		gap: var(--s3, 1rem);
-		opacity: 0;
-		transform: scale(0.9);
+		opacity: 1;
+		transform: scale(1);
 		transition:
 			opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1),
 			transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 	}
 
-	.lightbox[aria-hidden='false'] .lightbox__content {
-		opacity: 1;
-		transform: scale(1);
+	@starting-style {
+		.lightbox[open] .lightbox__content {
+			opacity: 0;
+			transform: scale(0.9);
+		}
 	}
 
 	.lightbox__image {
@@ -219,7 +255,7 @@ imageEntries.sort((a, b) => {
 			transform 0.3s ease;
 	}
 
-	.lightbox[aria-hidden='true'] .lightbox__counter {
+	.lightbox:not([open]) .lightbox__counter {
 		opacity: 0;
 		transform: translateY(10px);
 	}
@@ -244,13 +280,14 @@ imageEntries.sort((a, b) => {
 		width: 48px;
 		height: 48px;
 		z-index: 1001;
-		opacity: 0;
+		opacity: 1;
 	}
 
-	.lightbox[aria-hidden='false'] .lightbox__close,
-	.lightbox[aria-hidden='false'] .lightbox__prev,
-	.lightbox[aria-hidden='false'] .lightbox__next {
-		opacity: 1;
+	.lightbox__close:focus-visible,
+	.lightbox__prev:focus-visible,
+	.lightbox__next:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 2px;
 	}
 
 	.lightbox__close:hover,
@@ -306,18 +343,40 @@ imageEntries.sort((a, b) => {
 </style>
 
 <script>
-	document.addEventListener('astro:page-load', () => {
+	import { createModalDialogController } from '@/utils/modalDialog';
+
+	let cleanupGallery: (() => void) | null = null;
+
+	function initImageGallery() {
+		cleanupGallery?.();
+		cleanupGallery = null;
+
 		const galleryButtons = document.querySelectorAll('.gallery__button');
-		const lightbox = document.getElementById('lightbox');
-		const lightboxImage = lightbox?.querySelector(
+		const lightbox = document.getElementById(
+			'lightbox'
+		) as HTMLDialogElement | null;
+
+		if (!lightbox || galleryButtons.length === 0) return;
+
+		const lightboxImage = lightbox.querySelector(
 			'#lightbox-image'
-		) as HTMLImageElement;
-		const lightboxCounter = lightbox?.querySelector('.lightbox__counter');
-		const closeBtn = lightbox?.querySelector('.lightbox__close');
-		const prevBtn = lightbox?.querySelector('.lightbox__prev');
-		const nextBtn = lightbox?.querySelector('.lightbox__next');
+		) as HTMLImageElement | null;
+		const lightboxCounter = lightbox.querySelector('.lightbox__counter');
+		const closeBtn = lightbox.querySelector(
+			'.lightbox__close'
+		) as HTMLButtonElement | null;
+		const prevBtn = lightbox.querySelector(
+			'.lightbox__prev'
+		) as HTMLButtonElement | null;
+		const nextBtn = lightbox.querySelector(
+			'.lightbox__next'
+		) as HTMLButtonElement | null;
+
+		const abortController = new AbortController();
+		const { signal } = abortController;
 
 		let currentIndex = 0;
+		let imageSwapTimeout: ReturnType<typeof setTimeout> | null = null;
 		const images: {
 			src: string;
 			srcset: string;
@@ -326,9 +385,20 @@ imageEntries.sort((a, b) => {
 			height: number;
 		}[] = [];
 
+		const dialogController = createModalDialogController(lightbox, {
+			initialFocus: () => closeBtn,
+			closeOnSelfClick: true,
+			onClose: () => {
+				if (imageSwapTimeout) {
+					clearTimeout(imageSwapTimeout);
+					imageSwapTimeout = null;
+				}
+			}
+		});
+
 		// Collect all images with their optimized sources
 		galleryButtons.forEach((btn, index) => {
-			const img = btn.querySelector('img') as HTMLImageElement;
+			const img = btn.querySelector('img') as HTMLImageElement | null;
 			const button = btn as HTMLButtonElement;
 
 			if (img) {
@@ -341,33 +411,31 @@ imageEntries.sort((a, b) => {
 				});
 			}
 
-			btn.addEventListener('click', () => {
-				openLightbox(index);
-			});
+			button.addEventListener(
+				'click',
+				() => {
+					openLightbox(index, button);
+				},
+				{ signal }
+			);
 		});
 
-		function openLightbox(index: number) {
+		function openLightbox(index: number, trigger: HTMLButtonElement) {
 			currentIndex = index;
 			updateLightboxImage();
-			if (lightbox) {
-				lightbox.setAttribute('aria-hidden', 'false');
-				document.body.style.overflow = 'hidden';
-			}
-		}
-
-		function closeLightbox() {
-			if (lightbox) {
-				lightbox.setAttribute('aria-hidden', 'true');
-				document.body.style.overflow = '';
-			}
+			dialogController.open(trigger);
 		}
 
 		function updateLightboxImage() {
 			if (lightboxImage && images[currentIndex]) {
+				if (imageSwapTimeout) {
+					clearTimeout(imageSwapTimeout);
+				}
+
 				// Fade out
 				lightboxImage.style.opacity = '0';
 
-				setTimeout(() => {
+				imageSwapTimeout = setTimeout(() => {
 					const currentImage = images[currentIndex];
 					lightboxImage.src = currentImage.src;
 					lightboxImage.srcset = currentImage.srcset;
@@ -379,6 +447,7 @@ imageEntries.sort((a, b) => {
 					requestAnimationFrame(() => {
 						lightboxImage.style.opacity = '1';
 					});
+					imageSwapTimeout = null;
 				}, 150);
 			}
 			if (lightboxCounter) {
@@ -387,34 +456,57 @@ imageEntries.sort((a, b) => {
 		}
 
 		function showNext() {
+			if (images.length === 0) return;
 			currentIndex = (currentIndex + 1) % images.length;
 			updateLightboxImage();
 		}
 
 		function showPrev() {
+			if (images.length === 0) return;
 			currentIndex = (currentIndex - 1 + images.length) % images.length;
 			updateLightboxImage();
 		}
 
 		// Event listeners
-		closeBtn?.addEventListener('click', closeLightbox);
-		nextBtn?.addEventListener('click', showNext);
-		prevBtn?.addEventListener('click', showPrev);
+		closeBtn?.addEventListener(
+			'click',
+			() => {
+				dialogController.close();
+			},
+			{ signal }
+		);
+		nextBtn?.addEventListener('click', showNext, { signal });
+		prevBtn?.addEventListener('click', showPrev, { signal });
 
-		// Close on background click
-		lightbox?.addEventListener('click', e => {
-			if (e.target === lightbox) {
-				closeLightbox();
-			}
-		});
+		// Keyboard navigation while lightbox is open
+		lightbox.addEventListener(
+			'keydown',
+			event => {
+				if (!dialogController.isOpen()) return;
+				if (event.key === 'ArrowRight') {
+					event.preventDefault();
+					showNext();
+				} else if (event.key === 'ArrowLeft') {
+					event.preventDefault();
+					showPrev();
+				}
+			},
+			{ signal }
+		);
 
-		// Keyboard navigation
-		document.addEventListener('keydown', e => {
-			if (lightbox?.getAttribute('aria-hidden') === 'false') {
-				if (e.key === 'Escape') closeLightbox();
-				if (e.key === 'ArrowRight') showNext();
-				if (e.key === 'ArrowLeft') showPrev();
+		cleanupGallery = () => {
+			if (imageSwapTimeout) {
+				clearTimeout(imageSwapTimeout);
+				imageSwapTimeout = null;
 			}
-		});
+			abortController.abort();
+			dialogController.destroy();
+		};
+	}
+
+	document.addEventListener('astro:page-load', initImageGallery);
+	document.addEventListener('astro:before-swap', () => {
+		cleanupGallery?.();
+		cleanupGallery = null;
 	});
 </script>
