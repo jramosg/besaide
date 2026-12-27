@@ -2,19 +2,22 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ProcessedEvent } from '@/types/Events';
 import { slugify } from './string';
 
+const getStartOfDayTime = (date: Date): number => {
+	const startOfDay = new Date(date);
+	startOfDay.setHours(0, 0, 0, 0);
+	return startOfDay.getTime();
+};
+
 // Extract common logic for processing events into a helper function
 const processEventEntry = (
 	entry: CollectionEntry<'events'>,
 	agendaSection: string,
-	today: Date
+	startOfTodayTime: number
 ): ProcessedEvent => {
-	const startOfToday = new Date(today);
-	startOfToday.setHours(0, 0, 0, 0);
-
 	const eventDate = new Date(entry.data.date);
 	eventDate.setHours(0, 0, 0, 0);
 
-	const isPast = eventDate.getTime() < startOfToday.getTime();
+	const isPast = eventDate.getTime() < startOfTodayTime;
 	return {
 		...entry,
 		slug: `${agendaSection}/${entry.data.date.getFullYear()}/${slugify(entry.id)}`,
@@ -27,7 +30,8 @@ export const processEvent = async (
 	agendaSection: string,
 	today?: Date
 ): Promise<ProcessedEvent> => {
-	return processEventEntry(item, agendaSection, today || new Date());
+	const startOfTodayTime = getStartOfDayTime(today || new Date());
+	return processEventEntry(item, agendaSection, startOfTodayTime);
 };
 
 export const sortedAndFilteredEvents = async (
@@ -37,6 +41,7 @@ export const sortedAndFilteredEvents = async (
 ): Promise<ProcessedEvent[]> => {
 	// load collection
 	const allEvents = await getCollection('events');
+	const startOfTodayTime = getStartOfDayTime(today);
 	const processedEvents: ProcessedEvent[] = [];
 
 	for (const entry of allEvents) {
@@ -46,15 +51,13 @@ export const sortedAndFilteredEvents = async (
 			continue;
 		}
 		// Add isPast and slug
-		processedEvents.push(processEventEntry(entry, agendaSection, today));
+		processedEvents.push(
+			processEventEntry(entry, agendaSection, startOfTodayTime)
+		);
 	}
 
 	// Sort by date (oldest first)
-	processedEvents.sort((a, b) => {
-		const dateA = new Date(a.data.date);
-		const dateB = new Date(b.data.date);
-		return dateA.getTime() - dateB.getTime();
-	});
+	processedEvents.sort((a, b) => a.data.date.getTime() - b.data.date.getTime());
 
 	return processedEvents;
 };
