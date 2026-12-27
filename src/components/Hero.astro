@@ -516,7 +516,7 @@ const dotLabel = lang === 'eu' ? 'Bannerra ikusi' : 'Ver banner';
 			).matches;
 		}
 
-		init(): void {
+		init(signal: AbortSignal): void {
 			if (this.slides.length <= 1) return;
 
 			this.root.style.setProperty(
@@ -579,13 +579,17 @@ const dotLabel = lang === 'eu' ? 'Bannerra ikusi' : 'Ver banner';
 				this.isKeyboardFocusInside = false;
 				this.resumeIfIdle();
 			});
-			document.addEventListener('visibilitychange', () => {
-				if (document.hidden) {
-					this.pause();
-				} else {
-					this.resumeIfIdle();
-				}
-			});
+			document.addEventListener(
+				'visibilitychange',
+				() => {
+					if (document.hidden) {
+						this.pause();
+					} else {
+						this.resumeIfIdle();
+					}
+				},
+				{ signal }
+			);
 
 			this.play();
 		}
@@ -626,6 +630,13 @@ const dotLabel = lang === 'eu' ? 'Bannerra ikusi' : 'Ver banner';
 		}
 	}
 
+	let heroController: AbortController | null = null;
+
+	document.addEventListener('astro:before-swap', () => {
+		heroController?.abort();
+		heroController = null;
+	});
+
 	function initHeroCarousels(): void {
 		const heroes = document.querySelectorAll(
 			'[data-hero-carousel]'
@@ -634,7 +645,10 @@ const dotLabel = lang === 'eu' ? 'Bannerra ikusi' : 'Ver banner';
 		heroes.forEach(hero => {
 			if (hero.dataset.heroReady === 'true') return;
 			hero.dataset.heroReady = 'true';
-			new HeroCarousel(hero).init();
+			if (!heroController) {
+				heroController = new AbortController();
+			}
+			new HeroCarousel(hero).init(heroController.signal);
 		});
 	}
 

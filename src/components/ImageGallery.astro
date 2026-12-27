@@ -306,16 +306,32 @@ imageEntries.sort((a, b) => {
 </style>
 
 <script>
+	let galleryController: AbortController | null = null;
+
+	function cleanupGallery() {
+		galleryController?.abort();
+		galleryController = null;
+	}
+
+	document.addEventListener('astro:before-swap', cleanupGallery);
+
 	document.addEventListener('astro:page-load', () => {
-		const galleryButtons = document.querySelectorAll('.gallery__button');
+		cleanupGallery();
+
 		const lightbox = document.getElementById('lightbox');
-		const lightboxImage = lightbox?.querySelector(
+		if (!lightbox) return;
+
+		galleryController = new AbortController();
+		const { signal } = galleryController;
+
+		const galleryButtons = document.querySelectorAll('.gallery__button');
+		const lightboxImage = lightbox.querySelector(
 			'#lightbox-image'
 		) as HTMLImageElement;
-		const lightboxCounter = lightbox?.querySelector('.lightbox__counter');
-		const closeBtn = lightbox?.querySelector('.lightbox__close');
-		const prevBtn = lightbox?.querySelector('.lightbox__prev');
-		const nextBtn = lightbox?.querySelector('.lightbox__next');
+		const lightboxCounter = lightbox.querySelector('.lightbox__counter');
+		const closeBtn = lightbox.querySelector('.lightbox__close');
+		const prevBtn = lightbox.querySelector('.lightbox__prev');
+		const nextBtn = lightbox.querySelector('.lightbox__next');
 
 		let currentIndex = 0;
 		const images: {
@@ -409,12 +425,16 @@ imageEntries.sort((a, b) => {
 		});
 
 		// Keyboard navigation
-		document.addEventListener('keydown', e => {
-			if (lightbox?.getAttribute('aria-hidden') === 'false') {
-				if (e.key === 'Escape') closeLightbox();
-				if (e.key === 'ArrowRight') showNext();
-				if (e.key === 'ArrowLeft') showPrev();
-			}
-		});
+		document.addEventListener(
+			'keydown',
+			e => {
+				if (lightbox.getAttribute('aria-hidden') === 'false') {
+					if (e.key === 'Escape') closeLightbox();
+					if (e.key === 'ArrowRight') showNext();
+					if (e.key === 'ArrowLeft') showPrev();
+				}
+			},
+			{ signal }
+		);
 	});
 </script>

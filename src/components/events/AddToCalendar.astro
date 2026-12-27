@@ -152,7 +152,18 @@ const icsContent = downloadIcs();
 </div>
 
 <script>
+	let calendarController: AbortController | null = null;
+
+	function cleanupCalendar() {
+		calendarController?.abort();
+		calendarController = null;
+	}
+
+	document.addEventListener('astro:before-swap', cleanupCalendar);
+
 	document.addEventListener('astro:page-load', () => {
+		cleanupCalendar();
+
 		const container = document.querySelector('.add-to-calendar-container');
 		if (!container) return;
 
@@ -161,6 +172,9 @@ const icsContent = downloadIcs();
 		const chevron = container.querySelector('.chevron');
 
 		if (!btn || !dropdown || !chevron) return;
+
+		calendarController = new AbortController();
+		const { signal } = calendarController;
 
 		const toggleDropdown = (e: Event) => {
 			e.stopPropagation();
@@ -180,17 +194,25 @@ const icsContent = downloadIcs();
 
 		btn.addEventListener('click', toggleDropdown);
 
-		document.addEventListener('click', event => {
-			if (!container.contains(event.target as Node)) {
-				closeDropdown();
-			}
-		});
+		document.addEventListener(
+			'click',
+			event => {
+				if (!container.contains(event.target as Node)) {
+					closeDropdown();
+				}
+			},
+			{ signal }
+		);
 
-		document.addEventListener('keydown', event => {
-			if (event.key === 'Escape') {
-				closeDropdown();
-			}
-		});
+		document.addEventListener(
+			'keydown',
+			event => {
+				if (event.key === 'Escape') {
+					closeDropdown();
+				}
+			},
+			{ signal }
+		);
 
 		// Handle Apple Calendar download
 		const appleBtn = container.querySelector('#apple-calendar-btn');

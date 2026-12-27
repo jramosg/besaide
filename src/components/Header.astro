@@ -609,11 +609,26 @@ const headerClasses = [
 </style>
 
 <script>
+	let headerController: AbortController | null = null;
+
+	function cleanupHeader() {
+		headerController?.abort();
+		headerController = null;
+	}
+
+	document.addEventListener('astro:before-swap', cleanupHeader);
+
 	document.addEventListener('astro:page-load', () => {
+		cleanupHeader();
+
 		// Dropdown menu accessibility
 		const dropdownTriggers = document.querySelectorAll(
 			'[data-dropdown-trigger]'
 		);
+		if (dropdownTriggers.length === 0) return;
+
+		headerController = new AbortController();
+		const { signal } = headerController;
 
 		dropdownTriggers.forEach(trigger => {
 			const dropdown = document.getElementById(
@@ -685,11 +700,15 @@ const headerClasses = [
 			});
 		}
 
-		document.addEventListener('click', e => {
-			const target = e.target as HTMLElement;
-			if (!target.closest('.header-nav__item')) {
-				closeAllDropdowns();
-			}
-		});
+		document.addEventListener(
+			'click',
+			e => {
+				const target = e.target as HTMLElement;
+				if (!target.closest('.header-nav__item')) {
+					closeAllDropdowns();
+				}
+			},
+			{ signal }
+		);
 	});
 </script>

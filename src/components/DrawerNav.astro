@@ -318,7 +318,18 @@ const t = useTranslations(lang);
 </style>
 
 <script>
+	let drawerController: AbortController | null = null;
+
+	function cleanupDrawer() {
+		drawerController?.abort();
+		drawerController = null;
+	}
+
+	document.addEventListener('astro:before-swap', cleanupDrawer);
+
 	document.addEventListener('astro:page-load', () => {
+		cleanupDrawer();
+
 		const menuButtonContainer = document.getElementById(
 			'header-burger-container'
 		);
@@ -328,6 +339,9 @@ const t = useTranslations(lang);
 		const drawerBackdrop = document.getElementById('drawer-backdrop');
 
 		if (!menuButton || !menuOverlay || !drawerBackdrop) return;
+
+		drawerController = new AbortController();
+		const { signal } = drawerController;
 		const { openLabel, closeLabel } = menuButton.dataset;
 
 		let hideTimeout: null | ReturnType<typeof setTimeout>;
@@ -421,11 +435,15 @@ const t = useTranslations(lang);
 		drawerBackdrop.addEventListener('click', closeMenu);
 
 		// close menu on ESC key
-		document.addEventListener('keydown', e => {
-			if (e.key === 'Escape' && menuOverlay.classList.contains('open')) {
-				closeMenu();
-			}
-		});
+		document.addEventListener(
+			'keydown',
+			e => {
+				if (e.key === 'Escape' && menuOverlay.classList.contains('open')) {
+					closeMenu();
+				}
+			},
+			{ signal }
+		);
 
 		// Accordion functionality for mobile menu
 		const toggleButtons = document.querySelectorAll('.drawer-menu-toggle');
