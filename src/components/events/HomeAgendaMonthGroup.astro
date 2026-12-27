@@ -1,0 +1,35 @@
+---
+import EventCard from '@/components/events/EventCard.astro';
+import type { Langs } from '@/i18n/ui';
+import type { ProcessedEvent } from '@/types/Events';
+
+interface Props {
+	monthKey: string;
+	events: ProcessedEvent[];
+	lang: Langs;
+}
+
+const { monthKey, events, lang } = Astro.props;
+---
+
+<div class="home-agenda-month-group" data-month-key={monthKey}>
+	<div class="events-grid">
+		{events.map(item => (
+			<EventCard item={item} lang={lang} />
+		))}
+	</div>
+</div>
+
+<style>
+	.events-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+		gap: var(--s6);
+	}
+
+	@media (max-width: 900px) {
+		.events-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
