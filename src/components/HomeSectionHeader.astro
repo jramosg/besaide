@@ -6,6 +6,7 @@ interface Props {
 	subtitle?: string;
 	buttonText?: string;
 	buttonHref?: string;
+	buttonPrefetch?: boolean;
 	class?: string;
 	id?: string;
 }
@@ -15,10 +16,12 @@ const {
 	subtitle,
 	buttonText,
 	buttonHref,
+	buttonPrefetch,
 	id,
 	class: className,
 	...rest
 } = Astro.props;
+const buttonPrefetchAttr = buttonPrefetch === false ? 'false' : undefined;
 ---
 
 <>
@@ -28,7 +31,9 @@ const {
 		</h2>
 		{buttonText && (
 			<div class="section-header__action">
-				<Button href={buttonHref}>{buttonText}</Button>
+				<Button href={buttonHref} data-astro-prefetch={buttonPrefetchAttr}>
+					{buttonText}
+				</Button>
 			</div>
 		)}
 		{subtitle && <p class="section-header__subtitle">{subtitle}</p>}
@@ -37,7 +42,9 @@ const {
 	<slot />
 	{buttonText && (
 		<div class="section-header__action__mobile">
-			<Button href={buttonHref}>{buttonText}</Button>
+			<Button href={buttonHref} data-astro-prefetch={buttonPrefetchAttr}>
+				{buttonText}
+			</Button>
 		</div>
 	)}
 </>

@@ -76,6 +76,9 @@ const t = useTranslations(lang);
 										? { year: new Date().getFullYear() }
 										: undefined
 								)}
+								data-astro-prefetch={
+									navItem.slug === 'agenda' ? 'false' : undefined
+								}
 								tabindex="-1"
 							>
 								{t(navItem.title)}
