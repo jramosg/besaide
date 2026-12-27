@@ -70,9 +70,9 @@ const Tag = href ? 'a' : 'button';
 		opacity: var(--theme-primary-hover);
 	}
 	.btn--outlined {
-		color: var(--theme-primary);
+		color: var(--theme-primary-text);
 		background-color: transparent;
-		border: 1px solid var(--theme-primary-900);
+		border: 1px solid var(--theme-primary-text);
 		transition: background-color 0.3s ease;
 	}
 	.btn--outlined:hover {
@@ -81,7 +81,7 @@ const Tag = href ? 'a' : 'button';
 	.btn--tonal {
 		background-color: var(--theme-card);
 		border-color: var(--theme-card);
-		color: var(--theme-primary-800);
+		color: var(--theme-primary-text);
 		transition: opacity 0.3s ease;
 	}
 	.btn--tonal:hover {
@@ -112,12 +112,14 @@ const Tag = href ? 'a' : 'button';
 	}
 	button.btn {
 		cursor: pointer;
-		outline: none;
 		&.btn-loading {
 			opacity: 0.8;
 			cursor: not-allowed;
 			pointer-events: none;
 		}
+	}
+	button.btn:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	/* Loading spinner styles */

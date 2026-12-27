@@ -93,10 +93,13 @@ const {
 	}
 
 	.input-field:focus {
-		outline: none;
-		border-color: var(--theme-primary);
+		border-color: var(--theme-focus-ring);
 		box-shadow: 0 0 0 3px var(--theme-input-focus-ring);
 		background-color: var(--theme-bg);
+	}
+
+	.input-field:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	/* Slot for start-icon */
@@ -112,6 +115,6 @@ const {
 
 	.input-field:focus + :global([slot='start-icon']),
 	.input-field:not(:placeholder-shown) + :global([slot='start-icon']) {
-		color: var(--theme-primary);
+		color: var(--theme-primary-text);
 	}
 </style>

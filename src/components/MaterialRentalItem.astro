@@ -91,7 +91,7 @@ const t = useTranslations(lang);
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		color: var(--theme-primary-900);
+		color: var(--theme-primary-text);
 	}
 
 	.material-item__icon :global(svg) {
@@ -107,12 +107,8 @@ const t = useTranslations(lang);
 
 	.material-item__price {
 		font-weight: 600;
-		color: var(--theme-primary-900);
+		color: var(--theme-primary-text);
 		margin: 0 0 0 auto;
-	}
-
-	:global([data-theme='dark']) .material-item__price {
-		color: var(--theme-on-primary);
 	}
 
 	.material-item__chip-wrapper {

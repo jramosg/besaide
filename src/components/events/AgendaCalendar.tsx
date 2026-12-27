@@ -199,12 +199,12 @@ const getPriorityScore = (type: EventType) => {
 };
 
 const EVENT_TYPE_CSS_COLOR: Record<EventType, string> = {
-	mountain: '#2FD36F',
-	'mountain-martxa': '#246DFF',
-	'ski-alpino': '#B11CAB',
-	event: '#FF8800',
-	course: '#92949C',
-	speleology: '#8F4918'
+	mountain: 'var(--fc-event-mountain-bg)',
+	'mountain-martxa': 'var(--fc-event-martxa-bg)',
+	'ski-alpino': 'var(--fc-event-ski-bg)',
+	event: 'var(--fc-event-event-bg)',
+	course: 'var(--fc-event-course-bg)',
+	speleology: 'var(--fc-event-speleology-bg)'
 };
 
 const EVENT_TYPE_LABELS: Record<'eu' | 'es', Record<EventType, string>> = {

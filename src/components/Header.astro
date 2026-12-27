@@ -338,7 +338,7 @@ const headerClasses = [
 	}
 
 	nav ul li a:hover {
-		color: var(--theme-primary-800);
+		color: var(--theme-primary-text-hover);
 	}
 
 	.language-select__container {
@@ -354,7 +354,7 @@ const headerClasses = [
 			bottom: 0.4em;
 			width: 100%;
 			height: 2px;
-			background-color: var(--theme-primary-900);
+			background-color: var(--theme-primary-text);
 			transform: scaleX(0);
 			transform-origin: left;
 			transition: transform 0.3s ease;
@@ -377,7 +377,7 @@ const headerClasses = [
 	}
 
 	nav ul li:not(.drawer-menu-item) a.nav-link--active {
-		color: var(--theme-primary-900);
+		color: var(--theme-primary-text);
 		&::after {
 			transform: scaleX(1);
 		}
@@ -412,20 +412,20 @@ const headerClasses = [
 	}
 
 	.dropdown-trigger:hover {
-		color: var(--theme-primary-800);
+		color: var(--theme-primary-text-hover);
 		.dropdown-arrow {
 			transform: rotate(180deg);
 		}
 	}
 
 	.dropdown-trigger:focus-visible {
-		outline: 2px solid var(--theme-primary-800);
+		outline: 2px solid var(--theme-focus-ring);
 		outline-offset: 2px;
 		border-radius: 2px;
 	}
 
 	.dropdown-trigger.nav-link--active {
-		color: var(--theme-primary-900);
+		color: var(--theme-primary-text);
 		&::after {
 			transform: scaleX(0.7);
 		}
@@ -484,11 +484,11 @@ const headerClasses = [
 		width: 100%;
 		display: block;
 		&:hover {
-			color: var(--theme-primary-900);
+			color: var(--theme-primary-text);
 			transform: translateX(4px);
 		}
 		&:focus-visible {
-			outline: 2px solid var(--theme-primary-800);
+			outline: 2px solid var(--theme-focus-ring);
 			outline-offset: -2px;
 			background-color: var(--theme-surface-variant, rgba(0, 0, 0, 0.05));
 		}
