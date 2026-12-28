@@ -25,7 +25,7 @@
 		"@astrojs/markdoc": "^2.1.7",
 		"@astrojs/node": "^11.2.1",
 		"@astrojs/react": "^7.1.10",
-		"@fontsource-variable/roboto": "^5.3.1",
+		"@fontsource-variable/roboto": "^6.0.0",
 		"@fullcalendar/react": "^7.2.0",
 		"@keystar/ui": "~0.10.2",
 		"@keystatic/astro": "^6.0.0",
